@@ -49,7 +49,7 @@ export class User {
   gender: string;
 
   @Prop()
-  employeeId: number;
+  userCode: string;
 
   @Prop()
   resetOtp: string;

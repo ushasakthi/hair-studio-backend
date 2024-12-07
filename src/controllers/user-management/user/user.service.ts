@@ -52,7 +52,7 @@ export class UserService {
 
     // Final user details with the encrypted password
     const newUser: User = {
-      employeeId: uniqueCode.requestNumber,
+      userCode: uniqueCode.requestId,
       ...dto,
       status: dto.status,
       password: encryptedPassword,
@@ -92,7 +92,7 @@ export class UserService {
     const singleUser = await this.userModel.findOne({ _id: id }).exec();
 
     if (!singleUser) {
-      throw new ConflictException('Employee does not exits');
+      throw new ConflictException('User does not exits');
     }
 
     return singleUser;
