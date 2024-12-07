@@ -10,14 +10,14 @@ export class UserController {
   constructor(private userService: UserService) {}
 
   //!--> Create new users.................................................................................|
-  // @Access(UserAccess.ADMIN)
+  @Access(UserAccess.ADMIN)
   @Post('create')
   async createNewUser(@Body() dto: UserDto, @GetUser() userId: string) {
     return await this.userService.createNewUser(dto, userId);
   }
 
   //!--> Get all users...................................................................|
-  // @Access(UserAccess.ALL)
+  @Access(UserAccess.ALL)
   @Get('all/:userType')
   async getAllUsersbyType(@Param('userType') userType: string) {
     return await this.userService.getAllUsersbyType(userType);
