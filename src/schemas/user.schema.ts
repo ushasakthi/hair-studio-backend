@@ -21,8 +21,8 @@ export class User {
   @Prop()
   mobile: string;
 
-  @Prop({ enum: UserType })
-  type: UserType;
+  @Prop({ enum: UserType, required: true })
+  userType: UserType;
 
   @Prop()
   status: boolean;
@@ -49,7 +49,7 @@ export class User {
   gender: string;
 
   @Prop()
-  employeeId: string;
+  employeeId: number;
 
   @Prop()
   resetOtp: string;
