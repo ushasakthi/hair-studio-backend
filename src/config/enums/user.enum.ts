@@ -1,7 +1,7 @@
 export enum UserType {
-  WEB_ADMIN = 'WebAdmin',
-  MOBILE_USER = 'MobileUser',
-  SUPER_USER = 'SuperUser',
+  CUSTOMER = 'Customer',
+  HAIR_DRESSER = 'HairDresser',
+  ADMIN = 'Admin',
 }
 
 export enum Gender {
@@ -14,4 +14,11 @@ export enum Gender {
 export enum Verification {
   NIC = 'Nic',
   PASSPORT = 'Passport',
+}
+
+export enum UserAccess {
+  CUSTOMER = 'Customer',
+  HAIR_DRESSER = 'HairDresser',
+  ADMIN = 'Admin',
+  ALL = 'ALL',
 }

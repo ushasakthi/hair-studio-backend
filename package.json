@@ -29,7 +29,9 @@
     "class-validator": "^0.14.1",
     "mongoose": "^8.8.2",
     "reflect-metadata": "^0.2.0",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "generate-password": "^1.7.1",
+    "argon2": "^0.30.3"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.0.0",
