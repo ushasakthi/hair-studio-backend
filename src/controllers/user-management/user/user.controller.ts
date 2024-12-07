@@ -10,14 +10,14 @@ export class UserController {
   constructor(private userService: UserService) {}
 
   //!--> Create new users.................................................................................|
-  @Access(UserAccess.ADMIN)
+  // @Access(UserAccess.ADMIN)
   @Post('create')
-  async createNewUser(@Body() dto: UserDto, @GetUser() user: string) {
-    return await this.userService.createNewUser(dto, user);
+  async createNewUser(@Body() dto: UserDto, @GetUser() userId: string) {
+    return await this.userService.createNewUser(dto, userId);
   }
 
   //!--> Get all users...................................................................|
-  @Access(UserAccess.ALL)
+  // @Access(UserAccess.ALL)
   @Get('all/:userType')
   async getAllUsersbyType(@Param('userType') userType: string) {
     return await this.userService.getAllUsersbyType(userType);
@@ -51,7 +51,7 @@ export class UserController {
   //!--> Disable User ......................................................................................|
   @Access(UserAccess.ADMIN)
   @Get('change/:id')
-  async changeStatus(@Param('id') id: string, @GetUser() user: string) {
-    return await this.userService.changeStatus(id, user);
+  async changeStatus(@Param('id') id: string, @GetUser() userId: string) {
+    return await this.userService.changeStatus(id, userId);
   }
 }

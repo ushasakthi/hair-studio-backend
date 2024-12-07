@@ -23,7 +23,7 @@ export class UserService {
   ) {}
 
   //!--> add new user to DB...............................................................|
-  async createNewUser(dto: UserDto, user: string) {
+  async createNewUser(dto: UserDto, userId: string) {
     const existUserMail = await this.userModel.findOne({
       email: dto.email,
       userType: dto.userType,
