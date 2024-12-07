@@ -125,4 +125,44 @@ export class UserService {
 
     return { message: 'User updated successfully!' };
   }
+
+  //!--> Change user status...............................................................|
+  async changeStatus(id: string, userId: string) {
+    const existingUser = await this.userModel.findOne({ _id: id }).exec();
+
+    if (!existingUser) {
+      throw new ConflictException('User not found!');
+    }
+
+    const status: boolean = existingUser.status;
+    const updateStatus: boolean = !status;
+
+    if (updateStatus === false) {
+      if (userId === id) {
+        throw new ConflictException('Cannot disable your account!');
+      }
+    }
+
+    const changer = await this.userModel.updateOne(
+      { _id: id },
+      { $set: { status: updateStatus } },
+    );
+
+    if (changer.modifiedCount !== 1) {
+      let change = null;
+
+      if (updateStatus === true) {
+        change = 'enable';
+      } else {
+        change = 'disable';
+      }
+      throw new BadRequestException(`Cannot ${change} this user!`);
+    }
+
+    if (updateStatus === true) {
+      return { message: 'User enabled successfully!' };
+    } else {
+      return { message: 'User disabled successfully!' };
+    }
+  }
 }

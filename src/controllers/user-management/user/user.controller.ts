@@ -47,4 +47,11 @@ export class UserController {
   ) {
     return await this.userService.updateUser(id, dto, userId);
   }
+
+  //!--> Disable User ......................................................................................|
+  @Access(UserAccess.ADMIN)
+  @Get('change/:id')
+  async changeStatus(@Param('id') id: string, @GetUser() user: string) {
+    return await this.userService.changeStatus(id, user);
+  }
 }
