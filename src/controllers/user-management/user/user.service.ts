@@ -45,6 +45,7 @@ export class UserService {
     const uniqueCodeObject: UniqueCodeStructure = {
       dataModel: this.userModel,
       prefix: 'U-',
+      uniqueField: 'userCode',
     };
 
     const uniqueCode =

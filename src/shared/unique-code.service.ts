@@ -5,6 +5,11 @@ export class UniqueCodeGenerator {
     try {
       const currentReq = await uniqueCodeModel.dataModel.aggregate([
         {
+          $match: {
+            [uniqueCodeModel.uniqueField]: { $regex: /^${prefix}/ }, // Matches documents where 'userId' starts with 'U-'
+          },
+        },
+        {
           $group: {
             _id: null,
             maxNum: { $max: '$number' },
