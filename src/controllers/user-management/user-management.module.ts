@@ -11,6 +11,7 @@ import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
   ],
 
   controllers: [UserController],
-  providers: [UserService],
+  providers: [UserService, UniqueCodeGenerator],
+  exports: [UserService],
 })
 export class UserManagementModule {}

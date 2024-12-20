@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -165,5 +166,33 @@ export class UserService {
     } else {
       return { message: 'User disabled successfully!' };
     }
+  }
+
+  //!--> Find user, for login.............................................................|
+  async findSelectedUser(email: string) {
+    const user = await this.userModel.findOne({ email: email });
+    return user;
+  }
+
+  //!--> Validate user, to access.........................................................|
+  async validateSelectedUser(id: string) {
+    const user = await this.userModel.findById(id);
+
+    if (!user) {
+      throw new UnauthorizedException('Unauthorized user!');
+    }
+
+    if (user.status !== true) {
+      throw new UnauthorizedException('Unauthorized user!');
+    }
+
+    // Payload for RBAC authorization
+    const existUser = {
+      userId: user.id,
+      name: user.firstname,
+      userType: user.userType,
+    };
+
+    return existUser;
   }
 }

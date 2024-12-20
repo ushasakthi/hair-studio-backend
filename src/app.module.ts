@@ -5,14 +5,25 @@ import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UserManagementModule } from './controllers/user-management/user-management.module';
 import { ServiceManagementModule } from './controllers/service-management/service-management.module';
+import { AuthModule } from './controllers/auth/auth.module';
+import { JwtAuthGuard } from './config/guards/jwt-auth.guard';
+import { APP_GUARD } from '@nestjs/core';
+
 @Module({
   imports: [
     ConfigModule.forRoot(),
     MongooseModule.forRoot(process.env.MONGODB_URI),
     UserManagementModule,
     ServiceManagementModule,
+    AuthModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+  ],
 })
 export class AppModule {}
