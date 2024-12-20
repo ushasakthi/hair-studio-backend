@@ -8,7 +8,7 @@ export class DropdownConverterService {
 
     const modifiedStructure = data.map((item) => ({
       _id: item[objectDefinition._id],
-      name: item[objectDefinition.name] + ` - (${item[objectDefinition._id]})`,
+      name: item[objectDefinition.name],
     }));
 
     return await modifiedStructure;

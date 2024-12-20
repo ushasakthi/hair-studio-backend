@@ -4,6 +4,7 @@ import { UserService } from './user/user.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from 'src/schemas/user.schema';
 import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
+import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
 
 @Module({
   imports: [
@@ -11,7 +12,7 @@ import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
   ],
 
   controllers: [UserController],
-  providers: [UserService, UniqueCodeGenerator],
+  providers: [UserService, UniqueCodeGenerator, DropdownConverterService],
   exports: [UserService],
 })
 export class UserManagementModule {}

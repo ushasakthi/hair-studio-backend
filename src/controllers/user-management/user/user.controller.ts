@@ -1,9 +1,11 @@
 import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
 import { UserService } from './user.service';
-import { UserDto } from './dto/user.dto';
 import { GetUser } from 'src/config/decorators/user.decorator';
 import { Access } from 'src/config/decorators/role.decorator';
 import { UserAccess, UserType } from 'src/config/enums/user.enum';
+import { CreateUserDto } from './dto/create-user.dto';
+import { GetUserDto } from './dto/get-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @Controller('user')
 export class UserController {
@@ -12,7 +14,7 @@ export class UserController {
   //!--> Create new users.................................................................................|
   @Access([UserAccess.ADMIN])
   @Post('')
-  async createNewUser(@Body() dto: UserDto, @GetUser() userId: string) {
+  async createNewUser(@Body() dto: CreateUserDto, @GetUser() userId: string) {
     return await this.userService.createNewUser(dto, userId);
   }
 
@@ -24,11 +26,11 @@ export class UserController {
   }
 
   //!--> Get all users for dropdown...................................................................|
-  // @Access(UserAccess.ALL)
-  // @Get(':userType')
-  // async getAllUsersForDropdown(@Param('userType') userType: string) {
-  //   return await this.userService.getAllUsersForDropdown(userType);
-  // }
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
+  @Get(':userType/selection')
+  async getAllUsersForDropdown(@Param('userType') userType: string) {
+    return await this.userService.getAllUsersForDropdown(userType);
+  }
 
   //!--> Get single user for view .........................................................................|
   @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
@@ -42,7 +44,7 @@ export class UserController {
   @Put(':id')
   async updateUser(
     @Param('id') id: string,
-    @Body() dto: UserDto,
+    @Body() dto: UpdateUserDto,
     @GetUser() userId: string,
   ) {
     return await this.userService.updateUser(id, dto, userId);

@@ -8,11 +8,16 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { User, UserDocument } from 'src/schemas/user.schema';
-import { UserDto } from './dto/user.dto';
 import * as generator from 'generate-password';
 import * as argon from 'argon2';
 import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
 import { UniqueCodeStructure } from 'src/shared/interfaces/unique-code.structure';
+import { CreateUserDto } from './dto/create-user.dto';
+import { GetUserDto } from './dto/get-user.dto';
+import { plainToInstance } from 'class-transformer';
+import { DropdownStructure } from 'src/shared/interfaces/dropdown.structure';
+import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
 export class UserService {
@@ -20,11 +25,12 @@ export class UserService {
     @InjectModel(User.name)
     private readonly userModel: Model<UserDocument>,
 
+    private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
   ) {}
 
   //!--> add new user to DB...............................................................|
-  async createNewUser(dto: UserDto, userId: string) {
+  async createNewUser(dto: CreateUserDto, userId: string) {
     const existUserMail = await this.userModel.findOne({
       email: dto.email,
       userType: dto.userType,
@@ -76,17 +82,39 @@ export class UserService {
       .find({ userType: userType, status: true })
       .exec();
 
-    return users;
+    const usersDto = users.map((user: any) => {
+      const userdto: GetUserDto = {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        mobile: user.mobile,
+        userType: user.userType,
+        userCode: user.userCode,
+        dob: user.dob,
+        addessLine1: user.addessLine1,
+        addressLine2: user.addressLine2,
+        city: user.city,
+        verificationType: user.verificationType,
+        verificationNumber: user.verificationNumber,
+        gender: user.gender,
+      };
+
+      return userdto;
+    });
+
+    return usersDto;
   }
 
   //!--> Get all users for dropdown....................................................|
   async getAllUsersForDropdown(userType: string) {
-    const users = await this.userModel
-      .find({ userType: userType, status: true })
-      .select('_id name ')
-      .exec();
+    const users = await this.getAllUsersbyType(userType);
 
-    return users;
+    const definition: DropdownStructure = {
+      _id: '_id',
+      name: 'name',
+    };
+
+    return await this.dropdownConverterService.reStructure(users, definition);
   }
 
   //!--> Get single user ..................................................................|
@@ -101,20 +129,20 @@ export class UserService {
   }
 
   //!--> Update selected user.............................................................|
-  async updateUser(id: string, dto: UserDto, userId: string) {
+  async updateUser(id: string, dto: UpdateUserDto, userId: string) {
     const existingUser = await this.userModel.findOne({ _id: id }).exec();
 
     if (!existingUser) {
       throw new ConflictException('User not found');
     }
 
-    const userExists = await this.userModel
-      .findOne({ email: dto.email, userType: dto.userType, _id: { $ne: id } })
-      .exec();
+    // const userExists = await this.userModel
+    //   .findOne({ email: dto.email, userType: dto.userType, _id: { $ne: id } })
+    //   .exec();
 
-    if (userExists) {
-      throw new ConflictException('Email already exists');
-    }
+    // if (userExists) {
+    //   throw new ConflictException('Email already exists');
+    // }
 
     const updateUser = await this.userModel.updateOne(
       { _id: id },
@@ -189,7 +217,7 @@ export class UserService {
     // Payload for RBAC authorization
     const existUser = {
       userId: user.id,
-      name: user.firstname,
+      name: user.name,
       userType: user.userType,
     };
 

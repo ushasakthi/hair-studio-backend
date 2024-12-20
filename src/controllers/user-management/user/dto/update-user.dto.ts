@@ -7,30 +7,14 @@ import {
 } from 'class-validator';
 import { Gender, UserType, Verification } from 'src/config/enums/user.enum';
 
-export class UserDto {
+export class UpdateUserDto {
   @IsString()
   @IsNotEmpty()
-  firstname: string;
-
-  @IsString()
-  @IsNotEmpty()
-  lastname: string;
-
-  @IsString()
-  @IsEmail()
-  @IsNotEmpty()
-  email: string;
+  name: string;
 
   @IsOptional()
   @IsString()
   mobile: string;
-
-  @IsNotEmpty()
-  @IsEnum(UserType)
-  userType: UserType;
-
-  @IsOptional()
-  status: boolean;
 
   @IsOptional()
   dob: string;
