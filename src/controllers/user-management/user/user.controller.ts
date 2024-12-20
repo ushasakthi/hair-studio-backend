@@ -10,36 +10,36 @@ export class UserController {
   constructor(private userService: UserService) {}
 
   //!--> Create new users.................................................................................|
-  @Access(UserAccess.ADMIN)
-  @Post('create')
+  @Access([UserAccess.ADMIN])
+  @Post('')
   async createNewUser(@Body() dto: UserDto, @GetUser() userId: string) {
     return await this.userService.createNewUser(dto, userId);
   }
 
   //!--> Get all users...................................................................|
-  @Access(UserAccess.ALL)
-  @Get('all/:userType')
+  @Access([UserAccess.ADMIN])
+  @Get(':userType')
   async getAllUsersbyType(@Param('userType') userType: string) {
     return await this.userService.getAllUsersbyType(userType);
   }
 
   //!--> Get all users for dropdown...................................................................|
-  @Access(UserAccess.ALL)
-  @Get('all-dropdown/:userType')
-  async getAllUsersForDropdown(@Param('userType') userType: string) {
-    return await this.userService.getAllUsersForDropdown(userType);
-  }
+  // @Access(UserAccess.ALL)
+  // @Get(':userType')
+  // async getAllUsersForDropdown(@Param('userType') userType: string) {
+  //   return await this.userService.getAllUsersForDropdown(userType);
+  // }
 
   //!--> Get single user for view .........................................................................|
-  @Access(UserAccess.ALL)
-  @Get('detailed-user/:id')
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
+  @Get(':id')
   async getUser(@Param('id') id: string) {
     return await this.userService.getSingleUser(id);
   }
 
   //!--> Update USer ......................................................................................|
-  @Access(UserAccess.ADMIN)
-  @Put('update/:id')
+  @Access([UserAccess.ADMIN])
+  @Put(':id')
   async updateUser(
     @Param('id') id: string,
     @Body() dto: UserDto,
@@ -49,8 +49,8 @@ export class UserController {
   }
 
   //!--> Disable User ......................................................................................|
-  @Access(UserAccess.ADMIN)
-  @Get('change/:id')
+  @Access([UserAccess.ADMIN])
+  @Put(':id/disable-user')
   async changeStatus(@Param('id') id: string, @GetUser() userId: string) {
     return await this.userService.changeStatus(id, userId);
   }

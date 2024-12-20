@@ -20,5 +20,4 @@ export enum UserAccess {
   CUSTOMER = 'Customer',
   HAIR_DRESSER = 'HairDresser',
   ADMIN = 'Admin',
-  ALL = 'ALL',
 }

@@ -7,7 +7,7 @@ import {
 
 @Injectable()
 export class RbacRoleGuard implements CanActivate {
-  constructor(private userType: string) {}
+  constructor(private allowedUserTypes: any[]) {}
 
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest();
@@ -17,11 +17,7 @@ export class RbacRoleGuard implements CanActivate {
       throw new NotAcceptableException('Permissions denied!');
     }
 
-    if (this.userType == 'ALL') {
-      return true;
-    }
-
-    const hasPermission = user.userType === this.userType;
+    const hasPermission = this.allowedUserTypes.includes(user.userType);
 
     if (!hasPermission) {
       throw new NotAcceptableException('Permissions denied!');

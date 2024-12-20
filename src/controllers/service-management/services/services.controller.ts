@@ -10,42 +10,42 @@ export class ServicesController {
   constructor(private servicesService: ServicesService) {}
 
   //!--> Create new service.................................................................................|
-  @Access(UserAccess.ADMIN)
+  @Access([UserAccess.ADMIN])
   @Post('create')
   async createNewService(@Body() dto: ServiceDto, @GetUser() userId: string) {
     return await this.servicesService.createNewService(dto, userId);
   }
 
   //!--> Get all services...................................................................|
-  @Access(UserAccess.ALL)
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
   @Get('all')
   async getAllServices() {
     return await this.servicesService.getAllServices();
   }
 
   //!--> Get all active services...................................................................|
-  @Access(UserAccess.ALL)
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
   @Get('active')
   async getAllActiveServices() {
     return await this.servicesService.getAllActiveServices();
   }
 
   //!--> Get all service for dropdown...................................................................|
-  @Access(UserAccess.ALL)
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
   @Get('all-dropdown')
   async getAllServiceDropdown() {
     return await this.servicesService.getAllServiceDropdown();
   }
 
   //!--> Get single service for view .........................................................................|
-  @Access(UserAccess.ALL)
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
   @Get('detailed-service/:id')
   async getUser(@Param('id') id: string) {
     return await this.servicesService.getSingleService(id);
   }
 
   //!--> Update service ......................................................................................|
-  @Access(UserAccess.ADMIN)
+  @Access([UserAccess.ADMIN])
   @Put('update/:id')
   async updateUser(
     @Param('id') id: string,
@@ -56,7 +56,7 @@ export class ServicesController {
   }
 
   //!--> change service status ......................................................................................|
-  @Access(UserAccess.ADMIN)
+  @Access([UserAccess.ADMIN])
   @Get('change/:id')
   async changeStatus(@Param('id') id: string, @GetUser() userId: string) {
     return await this.servicesService.changeStatus(id, userId);
