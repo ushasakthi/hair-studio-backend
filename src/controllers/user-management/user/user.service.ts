@@ -18,6 +18,10 @@ import { plainToInstance } from 'class-transformer';
 import { DropdownStructure } from 'src/shared/interfaces/dropdown.structure';
 import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { EmailTemplateService } from 'src/templates/emails.template';
+import * as cheerio from 'cheerio';
+import { EmailService } from 'src/shared/email-sender.service';
+import { EmailStructure } from 'src/shared/interfaces/email.structure';
 
 @Injectable()
 export class UserService {
@@ -27,6 +31,8 @@ export class UserService {
 
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
+    private readonly emailTemplateService: EmailTemplateService,
+    private emailSender: EmailService,
   ) {}
 
   //!--> add new user to DB...............................................................|
@@ -49,6 +55,30 @@ export class UserService {
     console.log('password', password);
     // Encrypt the password
     const encryptedPassword = await argon.hash(password);
+
+    const tempString = await this.emailTemplateService.SendPassword(
+      dto.name,
+      dto.email,
+      password,
+    );
+
+    const $ = cheerio.load(tempString);
+    const modifiedHtml = $.html();
+
+    const emailData: EmailStructure = {
+      receiver: dto.email,
+      heading: 'User Account Creation',
+      template: modifiedHtml,
+    };
+
+    // Request to starting the mail service
+    const mailStatus = await this.emailSender.sendEmail(emailData);
+
+    if (!mailStatus) {
+      throw new BadRequestException(
+        'Sorry, password cannot be sent to this office email!',
+      );
+    }
 
     const uniqueCodeObject: UniqueCodeStructure = {
       dataModel: this.userModel,
