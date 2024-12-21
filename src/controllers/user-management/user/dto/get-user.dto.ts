@@ -6,51 +6,48 @@ import {
   IsNotEmpty,
 } from 'class-validator';
 import { Gender, UserType, Verification } from 'src/config/enums/user.enum';
+import { Expose } from 'class-transformer';
 
 export class GetUserDto {
-  @IsNotEmpty()
+  @Expose()
   _id: string;
 
-  @IsString()
-  @IsNotEmpty()
+  @Expose()
   name: string;
 
-  @IsString()
-  @IsEmail()
-  @IsNotEmpty()
+  @Expose()
   email: string;
 
-  @IsOptional()
-  @IsString()
+  @Expose()
   mobile: string;
 
-  @IsNotEmpty()
-  @IsEnum(UserType)
+  @Expose()
   userType: UserType;
 
-  @IsNotEmpty()
+  @Expose()
   userCode: string;
 
-  @IsOptional()
+  @Expose()
   dob: string;
 
-  @IsOptional()
+  @Expose()
   addessLine1: string;
 
-  @IsOptional()
+  @Expose()
   addressLine2: string;
 
-  @IsOptional()
+  @Expose()
   city: string;
 
-  @IsOptional()
-  @IsEnum(Verification)
+  @Expose()
   verificationType: Verification;
 
-  @IsNotEmpty()
+  @Expose()
   verificationNumber: string;
 
-  @IsOptional()
-  @IsEnum(Gender)
+  @Expose()
   gender: Gender;
+
+  @Expose()
+  status: boolean;
 }

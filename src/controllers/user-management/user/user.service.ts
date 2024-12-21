@@ -77,32 +77,14 @@ export class UserService {
     return { message: 'User created successfully!', data: response };
   }
 
-  async getAllUsersbyType(userType: string): Promise<any> {
+  async getAllUsersbyType(userType: string): Promise<GetUserDto[]> {
     const users = await this.userModel
       .find({ userType: userType, status: true })
       .exec();
 
-    const usersDto = users.map((user: any) => {
-      const userdto: GetUserDto = {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        mobile: user.mobile,
-        userType: user.userType,
-        userCode: user.userCode,
-        dob: user.dob,
-        addessLine1: user.addessLine1,
-        addressLine2: user.addressLine2,
-        city: user.city,
-        verificationType: user.verificationType,
-        verificationNumber: user.verificationNumber,
-        gender: user.gender,
-      };
-
-      return userdto;
+    return plainToInstance(GetUserDto, users, {
+      excludeExtraneousValues: true,
     });
-
-    return usersDto;
   }
 
   //!--> Get all users for dropdown....................................................|
@@ -118,14 +100,14 @@ export class UserService {
   }
 
   //!--> Get single user ..................................................................|
-  async getSingleUser(id: string) {
+  async getSingleUser(id: string): Promise<GetUserDto> {
     const singleUser = await this.userModel.findOne({ _id: id }).exec();
 
     if (!singleUser) {
       throw new ConflictException('User does not exits');
     }
 
-    return singleUser;
+    return plainToInstance(GetUserDto, singleUser.toObject());
   }
 
   //!--> Update selected user.............................................................|
