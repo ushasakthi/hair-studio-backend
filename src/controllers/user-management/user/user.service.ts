@@ -1,0 +1,210 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { User, UserDocument } from 'src/schemas/user.schema';
+import * as generator from 'generate-password';
+import * as argon from 'argon2';
+import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
+import { UniqueCodeStructure } from 'src/shared/interfaces/unique-code.structure';
+import { CreateUserDto } from './dto/create-user.dto';
+import { GetUserDto } from './dto/get-user.dto';
+import { plainToInstance } from 'class-transformer';
+import { DropdownStructure } from 'src/shared/interfaces/dropdown.structure';
+import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
+import { UpdateUserDto } from './dto/update-user.dto';
+
+@Injectable()
+export class UserService {
+  constructor(
+    @InjectModel(User.name)
+    private readonly userModel: Model<UserDocument>,
+
+    private readonly dropdownConverterService: DropdownConverterService,
+    private readonly uniqueCodeGenetator: UniqueCodeGenerator,
+  ) {}
+
+  //!--> add new user to DB...............................................................|
+  async createNewUser(dto: CreateUserDto, userId: string) {
+    const existUserMail = await this.userModel.findOne({
+      email: dto.email,
+      userType: dto.userType,
+    });
+
+    if (existUserMail) {
+      throw new ConflictException('This email has been already registered!');
+    }
+
+    // Generate a random password
+    const password = await generator.generate({
+      length: 8,
+      numbers: true,
+    });
+
+    console.log('password', password);
+    // Encrypt the password
+    const encryptedPassword = await argon.hash(password);
+
+    const uniqueCodeObject: UniqueCodeStructure = {
+      dataModel: this.userModel,
+      prefix: 'U-',
+      uniqueField: 'userCode',
+    };
+
+    const uniqueCode =
+      await this.uniqueCodeGenetator.create_newUniqueCode(uniqueCodeObject);
+
+    // Final user details with the encrypted password
+    const newUser: User = {
+      userCode: uniqueCode.requestId,
+      ...dto,
+      status: dto.status,
+      password: encryptedPassword,
+      resetOtp: '',
+    };
+
+    const newData = new this.userModel(newUser);
+    const response = await newData.save();
+
+    if (!response) {
+      throw new BadRequestException('Cannot create this user');
+    }
+
+    return { message: 'User created successfully!', data: response };
+  }
+
+  async getAllUsersbyType(userType: string): Promise<GetUserDto[]> {
+    const users = await this.userModel
+      .find({ userType: userType, status: true })
+      .exec();
+
+    return plainToInstance(GetUserDto, users, {
+      excludeExtraneousValues: true,
+    });
+  }
+
+  //!--> Get all users for dropdown....................................................|
+  async getAllUsersForDropdown(userType: string): Promise<any> {
+    const users = await this.getAllUsersbyType(userType);
+
+    const definition: DropdownStructure = {
+      _id: '_id',
+      name: 'name',
+      code: 'userCode',
+    };
+
+    return await this.dropdownConverterService.reStructure(users, definition);
+  }
+
+  //!--> Get single user ..................................................................|
+  async getSingleUser(id: string): Promise<GetUserDto> {
+    const singleUser = await this.userModel.findOne({ _id: id }).exec();
+
+    if (!singleUser) {
+      throw new ConflictException('User does not exits');
+    }
+
+    return plainToInstance(GetUserDto, singleUser.toObject());
+  }
+
+  //!--> Update selected user.............................................................|
+  async updateUser(dto: UpdateUserDto, userId: string) {
+    const existingUser = await this.userModel.findOne({ _id: dto._id }).exec();
+
+    if (!existingUser) {
+      throw new ConflictException('User not found');
+    }
+
+    // const userExists = await this.userModel
+    //   .findOne({ email: dto.email, userType: dto.userType, _id: { $ne: id } })
+    //   .exec();
+
+    // if (userExists) {
+    //   throw new ConflictException('Email already exists');
+    // }
+
+    const updateUser = await this.userModel.updateOne(
+      { _id: dto._id },
+      { $set: dto },
+    );
+
+    if (updateUser.matchedCount !== 1) {
+      throw new UnprocessableEntityException('Cannot update this user');
+    }
+
+    return { message: 'User updated successfully!' };
+  }
+
+  //!--> Change user status...............................................................|
+  async changeStatus(id: string, userId: string) {
+    const existingUser = await this.userModel.findOne({ _id: id }).exec();
+
+    if (!existingUser) {
+      throw new ConflictException('User not found!');
+    }
+
+    const status: boolean = existingUser.status;
+    const updateStatus: boolean = !status;
+
+    if (updateStatus === false) {
+      if (userId === id) {
+        throw new ConflictException('Cannot disable your account!');
+      }
+    }
+
+    const changer = await this.userModel.updateOne(
+      { _id: id },
+      { $set: { status: updateStatus } },
+    );
+
+    if (changer.modifiedCount !== 1) {
+      let change = null;
+
+      if (updateStatus === true) {
+        change = 'enable';
+      } else {
+        change = 'disable';
+      }
+      throw new BadRequestException(`Cannot ${change} this user!`);
+    }
+
+    if (updateStatus === true) {
+      return { message: 'User enabled successfully!' };
+    } else {
+      return { message: 'User disabled successfully!' };
+    }
+  }
+
+  //!--> Find user, for login.............................................................|
+  async findSelectedUser(email: string) {
+    const user = await this.userModel.findOne({ email: email });
+    return user;
+  }
+
+  //!--> Validate user, to access.........................................................|
+  async validateSelectedUser(id: string) {
+    const user = await this.userModel.findById(id);
+
+    if (!user) {
+      throw new UnauthorizedException('Unauthorized user!');
+    }
+
+    if (user.status !== true) {
+      throw new UnauthorizedException('Unauthorized user!');
+    }
+
+    // Payload for RBAC authorization
+    const existUser = {
+      userId: user.id,
+      name: user.name,
+      userType: user.userType,
+    };
+
+    return existUser;
+  }
+}

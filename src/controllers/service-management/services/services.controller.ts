@@ -1,0 +1,68 @@
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { ServicesService } from './services.service';
+import { CreateServiceDto } from './dto/create-service.dto';
+import { Access } from 'src/config/decorators/role.decorator';
+import { UserAccess } from 'src/config/enums/user.enum';
+import { GetUser } from 'src/config/decorators/user.decorator';
+import { UpdateServiceDto } from './dto/update-service.dto';
+
+@Controller('services')
+export class ServicesController {
+  constructor(private servicesService: ServicesService) {}
+
+  //!--> Create new service.................................................................................|
+  @Access([UserAccess.ADMIN])
+  @Post('')
+  async createNewService(
+    @Body() dto: CreateServiceDto,
+    @GetUser() userId: string,
+  ) {
+    return await this.servicesService.createNewService(dto, userId);
+  }
+
+  //!--> Get all services...................................................................|
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
+  @Get('')
+  async getAllServices() {
+    return await this.servicesService.getAllServices();
+  }
+
+  //!--> Get all active services...................................................................|
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
+  @Get('active')
+  async getAllActiveServices() {
+    return await this.servicesService.getAllActiveServices();
+  }
+
+  //!--> Get all service for dropdown...................................................................|
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
+  @Get('selection')
+  async getAllServiceDropdown() {
+    return await this.servicesService.getAllServiceDropdown();
+  }
+
+  //!--> Get single service for view .........................................................................|
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
+  @Get(':id')
+  async getUser(@Param('id') id: string) {
+    return await this.servicesService.getSingleService(id);
+  }
+
+  //!--> Update service ......................................................................................|
+  @Access([UserAccess.ADMIN])
+  @Put(':id')
+  async updateUser(
+    @Param('id') id: string,
+    @Body() dto: UpdateServiceDto,
+    @GetUser() userId: string,
+  ) {
+    return await this.servicesService.updateService(dto, userId);
+  }
+
+  //!--> change service status ......................................................................................|
+  @Access([UserAccess.ADMIN])
+  @Put(':id/disable')
+  async changeStatus(@Param('id') id: string, @GetUser() userId: string) {
+    return await this.servicesService.changeStatus(id, userId);
+  }
+}
