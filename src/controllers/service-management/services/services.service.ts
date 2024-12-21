@@ -8,10 +8,15 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Service, ServiceDocument } from 'src/schemas/service.schema';
 import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
-import { ServiceDto } from './dto/service.dto';
+import { CreateServiceDto } from './dto/create-service.dto';
 import { UniqueCodeStructure } from 'src/shared/interfaces/unique-code.structure';
 import * as moment from 'moment';
 import { ServiceStatus } from 'src/config/enums/service.enum';
+import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
+import { plainToInstance } from 'class-transformer';
+import { GetServiceDto } from './dto/get-service.dto';
+import { DropdownStructure } from 'src/shared/interfaces/dropdown.structure';
+import { UpdateServiceDto } from './dto/update-service.dto';
 
 @Injectable()
 export class ServicesService {
@@ -19,11 +24,12 @@ export class ServicesService {
     @InjectModel(Service.name)
     private readonly serviceModel: Model<ServiceDocument>,
 
+    private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
   ) {}
 
   //!--> add new service to DB...............................................................|
-  async createNewService(dto: ServiceDto, userId: string) {
+  async createNewService(dto: CreateServiceDto, userId: string) {
     const existServiceName = await this.serviceModel.findOne({
       serviceName: dto.serviceName,
     });
@@ -61,45 +67,52 @@ export class ServicesService {
   }
 
   //!--> add all service from DB...............................................................|
-  async getAllServices(): Promise<any> {
+  async getAllServices(): Promise<GetServiceDto[]> {
     const services = await this.serviceModel.find().exec();
 
-    return services;
+    return plainToInstance(GetServiceDto, services, {
+      excludeExtraneousValues: true,
+    });
   }
 
   //!--> add all active service from DB...............................................................|
-  async getAllActiveServices(): Promise<any> {
-    const activeServices = await this.serviceModel
-      .find({ status: ServiceStatus.ACTIVE })
-      .exec();
+  async getAllActiveServices(): Promise<GetServiceDto[]> {
+    const services = await this.getAllServices();
 
-    return activeServices;
+    return services.filter((item: any) => item.status == ServiceStatus.ACTIVE);
   }
 
   //!--> Get all service for dropdown....................................................|
   async getAllServiceDropdown() {
-    const services = await this.serviceModel
-      .find({ status: ServiceStatus.ACTIVE })
-      .select('_id name ')
-      .exec();
+    const services = await this.getAllActiveServices();
 
-    return services;
+    const definition: DropdownStructure = {
+      _id: '_id',
+      name: 'serviceName',
+      code: 'serviceCode',
+    };
+    return await this.dropdownConverterService.reStructure(
+      services,
+      definition,
+    );
   }
 
   //!--> Get single service ..................................................................|
-  async getSingleService(id: string) {
+  async getSingleService(id: string): Promise<GetServiceDto> {
     const singleService = await this.serviceModel.findOne({ _id: id }).exec();
 
     if (!singleService) {
       throw new ConflictException('Service does not exits');
     }
 
-    return singleService;
+    return plainToInstance(GetServiceDto, singleService.toObject());
   }
 
   //!--> Update selected service.............................................................|
-  async updateService(id: string, dto: ServiceDto, userId: string) {
-    const existingService = await this.serviceModel.findOne({ _id: id }).exec();
+  async updateService(dto: UpdateServiceDto, userId: string) {
+    const existingService = await this.serviceModel
+      .findOne({ _id: dto._id })
+      .exec();
 
     if (!existingService) {
       throw new ConflictException('Service not found');
@@ -108,7 +121,7 @@ export class ServicesService {
     const serviceExists = await this.serviceModel
       .findOne({
         serviceName: dto.serviceName,
-        _id: { $ne: id },
+        _id: { $ne: dto._id },
       })
       .exec();
 
@@ -117,7 +130,7 @@ export class ServicesService {
     }
 
     const updateService = await this.serviceModel.updateOne(
-      { _id: id },
+      { _id: dto._id },
       { $set: dto },
     );
 

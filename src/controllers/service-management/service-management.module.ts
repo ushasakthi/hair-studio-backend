@@ -10,6 +10,7 @@ import {
   ServiceUsersSchema,
 } from 'src/schemas/service-users.schema';
 import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
+import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
 
 @Module({
   imports: [
@@ -19,6 +20,12 @@ import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
     ]),
   ],
   controllers: [ServicesController, ServiceUsersController],
-  providers: [ServicesService, ServiceUsersService, UniqueCodeGenerator],
+  providers: [
+    ServicesService,
+    ServiceUsersService,
+    UniqueCodeGenerator,
+    DropdownConverterService,
+  ],
+  exports: [ServicesService],
 })
 export class ServiceManagementModule {}
