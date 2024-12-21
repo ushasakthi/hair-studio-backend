@@ -10,6 +10,10 @@ import { Gender, UserType, Verification } from 'src/config/enums/user.enum';
 export class UpdateUserDto {
   @IsString()
   @IsNotEmpty()
+  _id: string;
+
+  @IsString()
+  @IsNotEmpty()
   name: string;
 
   @IsOptional()

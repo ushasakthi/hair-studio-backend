@@ -46,6 +46,7 @@ export class UserService {
       numbers: true,
     });
 
+    console.log('password', password);
     // Encrypt the password
     const encryptedPassword = await argon.hash(password);
 
@@ -88,12 +89,13 @@ export class UserService {
   }
 
   //!--> Get all users for dropdown....................................................|
-  async getAllUsersForDropdown(userType: string) {
+  async getAllUsersForDropdown(userType: string): Promise<any> {
     const users = await this.getAllUsersbyType(userType);
 
     const definition: DropdownStructure = {
       _id: '_id',
       name: 'name',
+      code: 'userCode',
     };
 
     return await this.dropdownConverterService.reStructure(users, definition);
@@ -111,8 +113,8 @@ export class UserService {
   }
 
   //!--> Update selected user.............................................................|
-  async updateUser(id: string, dto: UpdateUserDto, userId: string) {
-    const existingUser = await this.userModel.findOne({ _id: id }).exec();
+  async updateUser(dto: UpdateUserDto, userId: string) {
+    const existingUser = await this.userModel.findOne({ _id: dto._id }).exec();
 
     if (!existingUser) {
       throw new ConflictException('User not found');
@@ -127,7 +129,7 @@ export class UserService {
     // }
 
     const updateUser = await this.userModel.updateOne(
-      { _id: id },
+      { _id: dto._id },
       { $set: dto },
     );
 
