@@ -56,7 +56,7 @@ export class ServicesController {
     @Body() dto: UpdateServiceDto,
     @GetUser() userId: string,
   ) {
-    return await this.servicesService.updateService(dto, userId);
+    return await this.servicesService.updateService(id, dto, userId);
   }
 
   //!--> change service status ......................................................................................|

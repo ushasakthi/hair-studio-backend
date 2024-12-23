@@ -109,10 +109,8 @@ export class ServicesService {
   }
 
   //!--> Update selected service.............................................................|
-  async updateService(dto: UpdateServiceDto, userId: string) {
-    const existingService = await this.serviceModel
-      .findOne({ _id: dto._id })
-      .exec();
+  async updateService(id: string, dto: UpdateServiceDto, userId: string) {
+    const existingService = await this.serviceModel.findOne({ _id: id }).exec();
 
     if (!existingService) {
       throw new ConflictException('Service not found');
@@ -121,7 +119,7 @@ export class ServicesService {
     const serviceExists = await this.serviceModel
       .findOne({
         serviceName: dto.serviceName,
-        _id: { $ne: dto._id },
+        _id: { $ne: id },
       })
       .exec();
 
@@ -130,7 +128,7 @@ export class ServicesService {
     }
 
     const updateService = await this.serviceModel.updateOne(
-      { _id: dto._id },
+      { _id: id },
       { $set: dto },
     );
 

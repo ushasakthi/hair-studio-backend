@@ -47,7 +47,7 @@ export class UserController {
     @Body() dto: UpdateUserDto,
     @GetUser() userId: string,
   ) {
-    return await this.userService.updateUser(dto, userId);
+    return await this.userService.updateUser(id, dto, userId);
   }
 
   //!--> Disable User ......................................................................................|

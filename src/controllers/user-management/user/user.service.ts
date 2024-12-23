@@ -143,8 +143,8 @@ export class UserService {
   }
 
   //!--> Update selected user.............................................................|
-  async updateUser(dto: UpdateUserDto, userId: string) {
-    const existingUser = await this.userModel.findOne({ _id: dto._id }).exec();
+  async updateUser(id: string, dto: UpdateUserDto, userId: string) {
+    const existingUser = await this.userModel.findOne({ _id: id }).exec();
 
     if (!existingUser) {
       throw new ConflictException('User not found');
@@ -159,7 +159,7 @@ export class UserService {
     // }
 
     const updateUser = await this.userModel.updateOne(
-      { _id: dto._id },
+      { _id: id },
       { $set: dto },
     );
 
