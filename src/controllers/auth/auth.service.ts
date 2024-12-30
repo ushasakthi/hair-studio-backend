@@ -31,7 +31,7 @@ export class AuthService {
     }
 
     const payload: JwtPayload = {
-      id: user._id,
+      empCode: user.userCode,
     };
 
     // return JWT_TOKEN to save frontend local storage
@@ -42,6 +42,6 @@ export class AuthService {
 
   //!--> Validate jwt token from DB.................................................................|
   async validateUser(payload: JwtPayload) {
-    return await this.userService.validateSelectedUser(payload.id);
+    return await this.userService.validateSelectedUser(payload.empCode);
   }
 }

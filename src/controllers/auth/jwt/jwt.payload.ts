@@ -1,3 +1,3 @@
 export interface JwtPayload {
-  id: any;
+  empCode: any;
 }

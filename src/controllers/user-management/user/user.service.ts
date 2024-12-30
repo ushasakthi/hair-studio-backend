@@ -216,9 +216,9 @@ export class UserService {
     return user;
   }
 
-  //!--> Validate user, to access.........................................................|
-  async validateSelectedUser(id: string) {
-    const user = await this.userModel.findById(id);
+  //!--> Validate user (payload), to access.........................................................|
+  async validateSelectedUser(userCode: string) {
+    const user = await this.userModel.findOne({ userCode: userCode });
 
     if (!user) {
       throw new UnauthorizedException('Unauthorized user!');
