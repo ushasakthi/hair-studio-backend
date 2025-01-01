@@ -67,8 +67,8 @@ export class ServicesService {
   }
 
   //!--> add all service from DB...............................................................|
-  async getAllServices(): Promise<GetServiceDto[]> {
-    const services = await this.serviceModel.find().exec();
+  async getAllServices(selectedFields: any): Promise<GetServiceDto[]> {
+    const services = await this.serviceModel.find({}, selectedFields).exec();
 
     return plainToInstance(GetServiceDto, services, {
       excludeExtraneousValues: true,
@@ -77,7 +77,13 @@ export class ServicesService {
 
   //!--> add all active service from DB...............................................................|
   async getAllActiveServices(): Promise<GetServiceDto[]> {
-    const services = await this.getAllServices();
+    const selectedServiceFields = {
+      _id: 1,
+      serviceCode: 1,
+      serviceName: 1,
+      status: 1,
+    };
+    const services = await this.getAllServices(selectedServiceFields);
 
     return services.filter((item: any) => item.status == ServiceStatus.ACTIVE);
   }

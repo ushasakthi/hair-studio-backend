@@ -24,7 +24,16 @@ export class ServicesController {
   @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
   @Get('')
   async getAllServices() {
-    return await this.servicesService.getAllServices();
+    const selectedServiceFields = {
+      _id: 1,
+      serviceCode: 1,
+      serviceName: 1,
+      servicePrice: 1,
+      status: 1,
+      createdBy: 1,
+      createdDate: 1,
+    };
+    return await this.servicesService.getAllServices(selectedServiceFields);
   }
 
   //!--> Get all active services...................................................................|

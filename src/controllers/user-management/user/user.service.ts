@@ -108,9 +108,12 @@ export class UserService {
     return { message: 'User created successfully!', data: response };
   }
 
-  async getAllUsersbyType(userType: string): Promise<GetUserDto[]> {
+  async getAllUsersbyType(
+    userType: string,
+    selectedFields: any,
+  ): Promise<GetUserDto[]> {
     const users = await this.userModel
-      .find({ userType: userType, status: true })
+      .find({ userType: userType, status: true }, selectedFields)
       .exec();
 
     return plainToInstance(GetUserDto, users, {
@@ -120,7 +123,8 @@ export class UserService {
 
   //!--> Get all users for dropdown....................................................|
   async getAllUsersForDropdown(userType: string): Promise<any> {
-    const users = await this.getAllUsersbyType(userType);
+    const selectedUserFields = { _id: 1, name: 1, userCode: 1 };
+    const users = await this.getAllUsersbyType(userType, selectedUserFields);
 
     const definition: DropdownStructure = {
       _id: '_id',

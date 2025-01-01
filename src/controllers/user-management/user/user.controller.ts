@@ -22,7 +22,23 @@ export class UserController {
   @Access([UserAccess.ADMIN])
   @Get(':userType')
   async getAllUsersbyType(@Param('userType') userType: string) {
-    return await this.userService.getAllUsersbyType(userType);
+    const selectedUserFields = {
+      _id: 1,
+      name: 1,
+      email: 1,
+      mobile: 1,
+      status: 1,
+      dob: 1,
+      addessLine1: 1,
+      addressLine2: 1,
+      city: 1,
+      verificationNumber: 1,
+      gender: 1,
+    };
+    return await this.userService.getAllUsersbyType(
+      userType,
+      selectedUserFields,
+    );
   }
 
   //!--> Get all users for dropdown...................................................................|
