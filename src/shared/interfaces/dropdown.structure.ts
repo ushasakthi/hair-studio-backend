@@ -1,5 +1,5 @@
 export interface DropdownStructure {
-  _id: string;
+  id: string;
   name: string;
   code: string;
 }

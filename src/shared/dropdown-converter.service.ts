@@ -12,7 +12,7 @@ export class DropdownConverterService {
         : '';
 
       return {
-        _id: item[objectDefinition._id],
+        key: item[objectDefinition.id],
         name: item[objectDefinition.name] + code,
       };
     });
@@ -22,8 +22,8 @@ export class DropdownConverterService {
 
   async reStructureReverted(data: any[], objectDefinition: DropdownStructure) {
     const modifiedStructure = data.map((item) => ({
-      _id: item[objectDefinition._id],
-      name: item[objectDefinition._id] + ` - (${item[objectDefinition.code]})`,
+      key: item[objectDefinition.id],
+      name: item[objectDefinition.id] + ` - (${item[objectDefinition.code]})`,
     }));
 
     return await modifiedStructure;

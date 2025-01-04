@@ -127,7 +127,7 @@ export class UserService {
     const users = await this.getAllUsersbyType(userType, selectedUserFields);
 
     const definition: DropdownStructure = {
-      _id: '_id',
+      id: 'id',
       name: 'name',
       code: 'userCode',
     };

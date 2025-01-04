@@ -1,16 +1,9 @@
-import {
-  IsString,
-  IsEmail,
-  IsOptional,
-  IsEnum,
-  IsNotEmpty,
-} from 'class-validator';
 import { Gender, UserType, Verification } from 'src/config/enums/user.enum';
 import { Expose } from 'class-transformer';
 
 export class GetUserDto {
   @Expose()
-  _id: string;
+  id: string;
 
   @Expose()
   name: string;

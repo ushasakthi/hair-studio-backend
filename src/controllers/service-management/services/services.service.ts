@@ -93,7 +93,7 @@ export class ServicesService {
     const services = await this.getAllActiveServices();
 
     const definition: DropdownStructure = {
-      _id: '_id',
+      id: 'id',
       name: 'serviceName',
       code: 'serviceCode',
     };
