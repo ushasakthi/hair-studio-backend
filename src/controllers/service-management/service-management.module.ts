@@ -11,20 +11,29 @@ import {
 } from 'src/schemas/service-users.schema';
 import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
 import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
+import { UserManagementModule } from '../user-management/user-management.module';
+import { User, UserSchema } from 'src/schemas/user.schema';
+import { UserService } from '../user-management/user/user.service';
+import { EmailService } from 'src/shared/email-sender.service';
+import { EmailTemplateService } from 'src/templates/emails.template';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Service.name, schema: ServiceSchema },
       { name: ServiceUsers.name, schema: ServiceUsersSchema },
+      { name: User.name, schema: UserSchema },
     ]),
   ],
   controllers: [ServicesController, ServiceUsersController],
   providers: [
+    UserService,
     ServicesService,
     ServiceUsersService,
     UniqueCodeGenerator,
     DropdownConverterService,
+    EmailTemplateService,
+    EmailService,
   ],
   exports: [ServicesService],
 })
