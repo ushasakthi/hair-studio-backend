@@ -43,4 +43,7 @@ export class GetUserDto {
 
   @Expose()
   status: boolean;
+
+  @Expose()
+  createdAt: any;
 }

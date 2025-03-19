@@ -23,17 +23,7 @@ export class UserController {
   @Get(':userType')
   async getAllUsersbyType(@Param('userType') userType: string) {
     const selectedUserFields = {
-      _id: 1,
-      name: 1,
-      email: 1,
-      mobile: 1,
-      status: 1,
-      dob: 1,
-      addessLine1: 1,
-      addressLine2: 1,
-      city: 1,
-      verificationNumber: 1,
-      gender: 1,
+      password: 0,
     };
     return await this.userService.getAllUsersbyType(
       userType,
@@ -50,7 +40,7 @@ export class UserController {
 
   //!--> Get single user for view .........................................................................|
   @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
-  @Get(':id')
+  @Get(':id/single')
   async getUser(@Param('id') id: string) {
     return await this.userService.getSingleUser(id);
   }

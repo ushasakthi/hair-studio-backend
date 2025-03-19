@@ -113,7 +113,8 @@ export class UserService {
     selectedFields: any,
   ): Promise<GetUserDto[]> {
     const users = await this.userModel
-      .find({ userType: userType, status: true }, selectedFields)
+      .find({ userType: userType })
+      .select(selectedFields)
       .exec();
 
     return plainToInstance(GetUserDto, users, {
@@ -132,7 +133,10 @@ export class UserService {
       code: 'userCode',
     };
 
-    return await this.dropdownConverterService.reStructure(users, definition);
+    return await this.dropdownConverterService.reStructure(
+      users.filter((item) => (item.status = true)),
+      definition,
+    );
   }
 
   //!--> Get single user ..................................................................|
