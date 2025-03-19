@@ -37,7 +37,6 @@ export class AuthService {
       excludeExtraneousValues: true,
     });
 
-    console.log(activeUser);
     const payload: JwtPayload = {
       empCode: user.userCode,
     };
