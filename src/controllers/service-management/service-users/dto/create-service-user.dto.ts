@@ -1,11 +1,11 @@
-import { IsString, IsEnum, IsNotEmpty, IsNumber } from 'class-validator';
+import { IsString, IsNotEmpty, IsArray } from 'class-validator';
 
 export class CreateServiceUserDto {
   @IsString()
   @IsNotEmpty()
   staffId: string;
 
-  @IsString()
+  @IsArray()
   @IsNotEmpty()
-  serviceId: string;
+  serviceId: string[];
 }

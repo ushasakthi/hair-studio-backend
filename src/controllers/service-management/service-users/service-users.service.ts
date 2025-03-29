@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import mongoose, { Model } from 'mongoose';
+import { Model } from 'mongoose';
 import {
   ServiceUsers,
   ServiceUsersDocument,
@@ -32,31 +32,30 @@ export class ServiceUsersService {
 
     @InjectModel(User.name)
     private readonly userModel: Model<UserDocument>,
-
-    private readonly dropdownConverterService: DropdownConverterService,
-    private readonly uniqueCodeGenetator: UniqueCodeGenerator,
   ) {}
 
   //!--> add new service user to DB...............................................................|
   async createNewServiceUser(dto: CreateServiceUserDto, userId: string) {
     const existServiceUserFind = await this.serviceUserModel.findOne({
       staffId: dto.staffId,
-      serviceId: dto.serviceId,
+      serviceId: { $in: dto.serviceId }, // Check if any value in the array exists
     });
 
     if (existServiceUserFind) {
       throw new ConflictException(
-        'This user has been already added to selected service!',
+        'This user has already been added to one of the selected services!',
       );
     }
     //find service is active or not
     const selectedService = await this.serviceModel.findOne({
-      _id: dto.serviceId,
+      _id: { $in: dto.serviceId }, // Check if any service ID exists in the array
       status: ServiceStatus.ACTIVE,
     });
 
     if (!selectedService) {
-      throw new ConflictException('Service does not exits');
+      throw new ConflictException(
+        'No active service found for the provided service IDs.',
+      );
     }
 
     //find service is active or not
@@ -70,25 +69,22 @@ export class ServiceUsersService {
       throw new ConflictException('User does not exits');
     }
 
-    // Final service user details with status
-    const newServiceUser: ServiceUsers = {
-      status: ServiceUserStatus.ACTIVE,
-      ...dto,
-      createdBy: userId,
-      createdDate: moment(new Date()).format('YYYY-MM-DD HH:mm:ss'),
-    };
+    try {
+      const newServiceUsers = dto.serviceId.map((serviceId) => ({
+        status: ServiceUserStatus.ACTIVE,
+        staffId: dto.staffId, // Keep other properties from dto
+        serviceId: serviceId, // Assign each ID separately
+        createdBy: userId,
+        createdDate: moment().format('YYYY-MM-DD HH:mm:ss'),
+      }));
 
-    const newData = new this.serviceUserModel(newServiceUser);
-    const response = await newData.save();
+      // Insert multiple records at once
+      const response = await this.serviceUserModel.insertMany(newServiceUsers);
 
-    if (!response) {
-      throw new BadRequestException('Cannot assign user to this service');
+      return response; // Return inserted records if needed
+    } catch (error) {
+      throw new BadRequestException('Cannot assign user to these services');
     }
-
-    return {
-      message: 'User successfully assigned to service!',
-      data: response,
-    };
   }
 
   //!--> Change service user status...............................................................|
@@ -129,5 +125,35 @@ export class ServiceUsersService {
       .populate('serviceId');
 
     return serviceUsers;
+  }
+
+  //!--> add service of staff from DB...............................................................|
+  async getstaffServices(staffId: string): Promise<any[]> {
+    const staffServices = await this.serviceUserModel
+      .find({ staffId: staffId })
+      .populate('serviceId');
+
+    return staffServices;
+  }
+
+  //!--> delete service user assigned record...............................................................|
+  async deleteStaffService(id: string, userId: string) {
+    const existingServiceUserRecord = await this.serviceUserModel.findOne({
+      _id: id,
+    });
+
+    if (!existingServiceUserRecord) {
+      throw new ConflictException('Servie user record not found!');
+    }
+
+    const changer = await this.serviceUserModel.deleteOne({ _id: id });
+
+    if (changer.deletedCount !== 1) {
+      throw new BadRequestException(
+        `Cannot delete record of this service user!`,
+      );
+    }
+
+    return { message: 'Service user record has been deleted successfully!' };
   }
 }

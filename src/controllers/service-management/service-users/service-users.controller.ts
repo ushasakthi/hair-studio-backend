@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { ServiceUsersService } from './service-users.service';
 import { UserAccess } from 'src/config/enums/user.enum';
 import { Access } from 'src/config/decorators/role.decorator';
@@ -12,7 +20,7 @@ export class ServiceUsersController {
   //!--> Create new service user.................................................................................|
   @Access([UserAccess.ADMIN])
   @Post('')
-  async createNewService(
+  async addServiceUser(
     @Body() dto: CreateServiceUserDto,
     @GetUser() userId: string,
   ) {
@@ -22,7 +30,7 @@ export class ServiceUsersController {
   //!--> Update service user status......................................................................................|
   @Access([UserAccess.ADMIN])
   @Put(':id')
-  async updateUser(@Param('id') id: string, @GetUser() userId: string) {
+  async changeStatus(@Param('id') id: string, @GetUser() userId: string) {
     return await this.serviceUserService.changeStatus(id, userId);
   }
 
@@ -31,5 +39,19 @@ export class ServiceUsersController {
   @Get('')
   async getAllServiceUsers() {
     return await this.serviceUserService.getAllServiceUsers();
+  }
+
+  //!--> Get staff all services...................................................................|
+  @Access([UserAccess.ADMIN])
+  @Get(':staffId')
+  async getstaffServices(@Param('staffId') staffId: string) {
+    return await this.serviceUserService.getstaffServices(staffId);
+  }
+
+  //!--> delete service user assigned record...............................................................|
+  @Access([UserAccess.ADMIN])
+  @Delete(':id')
+  async deleteStaffService(@Param('id') id: string, @GetUser() userId: string) {
+    return await this.serviceUserService.deleteStaffService(id, userId);
   }
 }
