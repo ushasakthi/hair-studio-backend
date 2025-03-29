@@ -53,14 +53,14 @@ export class ServicesController {
   //!--> Get single service for view .........................................................................|
   @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
   @Get(':id')
-  async getUser(@Param('id') id: string) {
+  async getService(@Param('id') id: string) {
     return await this.servicesService.getSingleService(id);
   }
 
   //!--> Update service ......................................................................................|
   @Access([UserAccess.ADMIN])
   @Put(':id')
-  async updateUser(
+  async updateService(
     @Param('id') id: string,
     @Body() dto: UpdateServiceDto,
     @GetUser() userId: string,

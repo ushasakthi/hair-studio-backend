@@ -11,18 +11,28 @@ import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
 import { CreateServiceDto } from './dto/create-service.dto';
 import { UniqueCodeStructure } from 'src/shared/interfaces/unique-code.structure';
 import * as moment from 'moment';
-import { ServiceStatus } from 'src/config/enums/service.enum';
+import {
+  ServiceStatus,
+  ServiceUserStatus,
+} from 'src/config/enums/service.enum';
 import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
 import { plainToInstance } from 'class-transformer';
 import { GetServiceDto } from './dto/get-service.dto';
 import { DropdownStructure } from 'src/shared/interfaces/dropdown.structure';
 import { UpdateServiceDto } from './dto/update-service.dto';
+import {
+  ServiceUsers,
+  ServiceUsersDocument,
+} from 'src/schemas/service-users.schema';
 
 @Injectable()
 export class ServicesService {
   constructor(
     @InjectModel(Service.name)
     private readonly serviceModel: Model<ServiceDocument>,
+
+    @InjectModel(ServiceUsers.name)
+    private readonly serviceUserModel: Model<ServiceUsersDocument>,
 
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
@@ -162,6 +172,16 @@ export class ServicesService {
     const changer = await this.serviceModel.updateOne(
       { _id: id },
       { $set: { status: updateStatus } },
+    );
+
+    const serviceUserStatus: number =
+      updateStatus == ServiceUserStatus.ACTIVE
+        ? ServiceUserStatus.ACTIVE
+        : ServiceUserStatus.DISABLE;
+
+    const updateServiceUserStatus = await this.serviceUserModel.updateMany(
+      { serviceId: id },
+      { status: serviceUserStatus },
     );
 
     if (changer.modifiedCount !== 1) {
