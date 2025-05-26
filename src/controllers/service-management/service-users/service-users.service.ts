@@ -20,6 +20,7 @@ import {
 import * as moment from 'moment';
 import { User, UserDocument } from 'src/schemas/user.schema';
 import { UserType } from 'src/config/enums/user.enum';
+import { DropdownStructure } from 'src/shared/interfaces/dropdown.structure';
 
 @Injectable()
 export class ServiceUsersService {
@@ -32,6 +33,8 @@ export class ServiceUsersService {
 
     @InjectModel(User.name)
     private readonly userModel: Model<UserDocument>,
+
+    private readonly dropdownConverterService: DropdownConverterService,
   ) {}
 
   //!--> add new service user to DB...............................................................|
@@ -127,7 +130,7 @@ export class ServiceUsersService {
     return serviceUsers;
   }
 
-  //!--> add service of staff from DB...............................................................|
+  //!--> get service of staff from DB...............................................................|
   async getstaffServices(staffId: string): Promise<any[]> {
     const staffServices = await this.serviceUserModel
       .find({ staffId: staffId })
@@ -155,5 +158,23 @@ export class ServiceUsersService {
     }
 
     return { message: 'Service user record has been deleted successfully!' };
+  }
+
+  //!--> get staffs of services from DB...............................................................|
+  async getServiceStaffs(serviceId: string): Promise<any[]> {
+    const activeStaffs = await this.serviceUserModel
+      .find({ serviceId: serviceId, status: ServiceUserStatus.ACTIVE })
+      .populate('staffId');
+
+    const definition: DropdownStructure = {
+      id: 'staffId.id',
+      name: 'staffId.name',
+      code: '',
+    };
+
+    return await this.dropdownConverterService.reStructure(
+      activeStaffs,
+      definition,
+    );
   }
 }

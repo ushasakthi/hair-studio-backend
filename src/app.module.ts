@@ -9,6 +9,7 @@ import { AuthModule } from './controllers/auth/auth.module';
 import { JwtAuthGuard } from './config/guards/jwt-auth.guard';
 import { APP_GUARD } from '@nestjs/core';
 import { HealthModule } from './config/health/health.module';
+import { BookingManagementModule } from './controllers/booking-management/booking-management.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { HealthModule } from './config/health/health.module';
     MongooseModule.forRoot(process.env.MONGODB_URI),
     UserManagementModule,
     ServiceManagementModule,
+    BookingManagementModule,
     AuthModule,
     HealthModule,
   ],

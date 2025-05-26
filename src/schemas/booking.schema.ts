@@ -9,29 +9,23 @@ export type BookingDocument = Booking & Document;
 
 @Schema({ timestamps: true })
 export class Booking {
-  @Prop({ type: String, ref: 'Service', required: true })
-  serviceId: ServiceDocument['_id'];
+  @Prop({ required: true })
+  bookingCode: string;
 
   @Prop({ type: String, ref: 'User', required: true })
   customerId: UserDocument['_id'];
 
-  @Prop({ type: String, ref: 'User', required: true })
-  staffId: UserDocument['_id'];
-
-  @Prop({ type: String, ref: 'BookingSlots', required: true })
-  slotId: BookingSlotsDocument['_id'];
+  @Prop()
+  bookingDate: string;
 
   @Prop({ required: true })
-  bookingPrice: number;
+  totalPrice: number;
 
   @Prop({ enum: BookingStatus })
   status: BookingStatus;
 
   @Prop({ type: String, ref: 'User' })
   createdBy: UserDocument['_id'];
-
-  @Prop()
-  createdDate: string;
 }
 
 export const BookingSchema = SchemaFactory.createForClass(Booking);

@@ -6,6 +6,7 @@ import * as argon from 'argon2';
 import { JwtPayload } from './jwt/jwt.payload';
 import { ActivatedUserDto } from './dto/activated-user.dto';
 import { plainToInstance } from 'class-transformer';
+import { GetUser } from 'src/config/decorators/user.decorator';
 
 @Injectable()
 export class AuthService {
@@ -43,7 +44,9 @@ export class AuthService {
 
     // return JWT_TOKEN to save frontend local storage
     return {
-      jwtToken: await this.jwtService.sign(payload),
+      jwtToken: await this.jwtService.sign(payload, {
+        secret: process.env.JWT_SECRET,
+      }),
       userData: JSON.stringify(activeUser),
     };
   }
@@ -51,5 +54,13 @@ export class AuthService {
   //!--> Validate jwt token from DB.................................................................|
   async validateUser(payload: JwtPayload) {
     return await this.userService.validateSelectedUser(payload.empCode);
+  }
+
+  async accessRoute(@GetUser() userId: string) {
+    if (userId) {
+      return true;
+    }
+
+    return false;
   }
 }

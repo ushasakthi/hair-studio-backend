@@ -43,7 +43,7 @@ export class ServiceUsersController {
 
   //!--> Get staff all services...................................................................|
   @Access([UserAccess.ADMIN])
-  @Get(':staffId')
+  @Get(':staffId/service')
   async getstaffServices(@Param('staffId') staffId: string) {
     return await this.serviceUserService.getstaffServices(staffId);
   }
@@ -53,5 +53,11 @@ export class ServiceUsersController {
   @Delete(':id')
   async deleteStaffService(@Param('id') id: string, @GetUser() userId: string) {
     return await this.serviceUserService.deleteStaffService(id, userId);
+  }
+
+  //!--> Get services of all staffs...................................................................|
+  @Get(':serviceId/staff')
+  async getServiceStaffs(@Param('serviceId') serviceId: string) {
+    return await this.serviceUserService.getServiceStaffs(serviceId);
   }
 }

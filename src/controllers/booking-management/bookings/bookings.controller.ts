@@ -1,0 +1,32 @@
+import { Body, Controller, Get, Post } from '@nestjs/common';
+import { BookingsService } from './bookings.service';
+import { CreateBookingDto } from './dto/create-booking.dto';
+import { Access } from 'src/config/decorators/role.decorator';
+import { GetUser } from 'src/config/decorators/user.decorator';
+import { UserAccess } from 'src/config/enums/user.enum';
+import { FilterAvailableSlotsDto } from './dto/filter-available-slots.dto';
+
+@Controller('bookings')
+export class BookingsController {
+  constructor(private bookingService: BookingsService) {}
+
+  //!--> Create new service.................................................................................|
+  @Access([UserAccess.ADMIN])
+  @Post('')
+  async createNewBooking(
+    @Body() dto: CreateBookingDto,
+    @GetUser() userId: string,
+  ) {
+    return await this.bookingService.createBooking(dto, userId);
+  }
+
+  @Get('slots')
+  async getAllSlots() {
+    return await this.bookingService.getAllSlotsDropdown();
+  }
+
+  @Post('available-slots')
+  async getAvailableSlots(@Body() dto: FilterAvailableSlotsDto) {
+    return await this.bookingService.getAvailableSlots(dto);
+  }
+}
