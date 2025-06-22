@@ -22,7 +22,13 @@ export class UserController {
   @Access([UserAccess.ADMIN])
   @Get(':userType')
   async getAllUsersbyType(@Param('userType') userType: string) {
-    return await this.userService.getAllUsersbyType(userType);
+    const selectedUserFields = {
+      password: 0,
+    };
+    return await this.userService.getAllUsersbyType(
+      userType,
+      selectedUserFields,
+    );
   }
 
   //!--> Get all users for dropdown...................................................................|
@@ -34,7 +40,7 @@ export class UserController {
 
   //!--> Get single user for view .........................................................................|
   @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
-  @Get(':id')
+  @Get(':id/single')
   async getUser(@Param('id') id: string) {
     return await this.userService.getSingleUser(id);
   }
@@ -47,7 +53,7 @@ export class UserController {
     @Body() dto: UpdateUserDto,
     @GetUser() userId: string,
   ) {
-    return await this.userService.updateUser(dto, userId);
+    return await this.userService.updateUser(id, dto, userId);
   }
 
   //!--> Disable User ......................................................................................|

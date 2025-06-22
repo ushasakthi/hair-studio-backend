@@ -5,7 +5,7 @@ import { UserDocument } from 'src/schemas/user.schema';
 
 export class GetServiceDto {
   @Expose()
-  _id: string;
+  id: string;
 
   @Expose()
   serviceCode: string;

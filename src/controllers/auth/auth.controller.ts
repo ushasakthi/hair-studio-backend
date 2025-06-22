@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { Public } from 'src/config/decorators/public.decorator';
@@ -12,5 +12,11 @@ export class AuthController {
   @Post('login')
   async login(@Body() dto: LoginDto) {
     return await this.authservice.login(dto);
+  }
+
+  //!--> Validate with front-end auth guard.............................................|
+  @Get('access-route')
+  async accessRoute() {
+    return true;
   }
 }

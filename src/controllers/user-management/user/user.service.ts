@@ -18,6 +18,10 @@ import { plainToInstance } from 'class-transformer';
 import { DropdownStructure } from 'src/shared/interfaces/dropdown.structure';
 import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { EmailTemplateService } from 'src/templates/emails.template';
+import * as cheerio from 'cheerio';
+import { EmailService } from 'src/shared/email-sender.service';
+import { EmailStructure } from 'src/shared/interfaces/email.structure';
 
 @Injectable()
 export class UserService {
@@ -27,6 +31,8 @@ export class UserService {
 
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
+    private readonly emailTemplateService: EmailTemplateService,
+    private emailSender: EmailService,
   ) {}
 
   //!--> add new user to DB...............................................................|
@@ -49,6 +55,30 @@ export class UserService {
     console.log('password', password);
     // Encrypt the password
     const encryptedPassword = await argon.hash(password);
+
+    const tempString = await this.emailTemplateService.SendPassword(
+      dto.name,
+      dto.email,
+      password,
+    );
+
+    const $ = cheerio.load(tempString);
+    const modifiedHtml = $.html();
+
+    const emailData: EmailStructure = {
+      receiver: dto.email,
+      heading: 'User Account Creation',
+      template: modifiedHtml,
+    };
+
+    // Request to starting the mail service
+    const mailStatus = await this.emailSender.sendEmail(emailData);
+
+    if (!mailStatus) {
+      throw new BadRequestException(
+        'Sorry, password cannot be sent to this office email!',
+      );
+    }
 
     const uniqueCodeObject: UniqueCodeStructure = {
       dataModel: this.userModel,
@@ -78,9 +108,13 @@ export class UserService {
     return { message: 'User created successfully!', data: response };
   }
 
-  async getAllUsersbyType(userType: string): Promise<GetUserDto[]> {
+  async getAllUsersbyType(
+    userType: string,
+    selectedFields: any,
+  ): Promise<GetUserDto[]> {
     const users = await this.userModel
-      .find({ userType: userType, status: true })
+      .find({ userType: userType })
+      .select(selectedFields)
       .exec();
 
     return plainToInstance(GetUserDto, users, {
@@ -90,15 +124,19 @@ export class UserService {
 
   //!--> Get all users for dropdown....................................................|
   async getAllUsersForDropdown(userType: string): Promise<any> {
-    const users = await this.getAllUsersbyType(userType);
+    const selectedUserFields = { _id: 1, name: 1, userCode: 1 };
+    const users = await this.getAllUsersbyType(userType, selectedUserFields);
 
     const definition: DropdownStructure = {
-      _id: '_id',
+      id: 'id',
       name: 'name',
       code: 'userCode',
     };
 
-    return await this.dropdownConverterService.reStructure(users, definition);
+    return await this.dropdownConverterService.reStructure(
+      users.filter((item) => (item.status = true)),
+      definition,
+    );
   }
 
   //!--> Get single user ..................................................................|
@@ -113,8 +151,8 @@ export class UserService {
   }
 
   //!--> Update selected user.............................................................|
-  async updateUser(dto: UpdateUserDto, userId: string) {
-    const existingUser = await this.userModel.findOne({ _id: dto._id }).exec();
+  async updateUser(id: string, dto: UpdateUserDto, userId: string) {
+    const existingUser = await this.userModel.findOne({ _id: id }).exec();
 
     if (!existingUser) {
       throw new ConflictException('User not found');
@@ -129,7 +167,7 @@ export class UserService {
     // }
 
     const updateUser = await this.userModel.updateOne(
-      { _id: dto._id },
+      { _id: id },
       { $set: dto },
     );
 
@@ -186,9 +224,9 @@ export class UserService {
     return user;
   }
 
-  //!--> Validate user, to access.........................................................|
-  async validateSelectedUser(id: string) {
-    const user = await this.userModel.findById(id);
+  //!--> Validate user (payload), to access.........................................................|
+  async validateSelectedUser(userCode: string) {
+    const user = await this.userModel.findOne({ userCode: userCode });
 
     if (!user) {
       throw new UnauthorizedException('Unauthorized user!');

@@ -11,18 +11,28 @@ import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
 import { CreateServiceDto } from './dto/create-service.dto';
 import { UniqueCodeStructure } from 'src/shared/interfaces/unique-code.structure';
 import * as moment from 'moment';
-import { ServiceStatus } from 'src/config/enums/service.enum';
+import {
+  ServiceStatus,
+  ServiceUserStatus,
+} from 'src/config/enums/service.enum';
 import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
 import { plainToInstance } from 'class-transformer';
 import { GetServiceDto } from './dto/get-service.dto';
 import { DropdownStructure } from 'src/shared/interfaces/dropdown.structure';
 import { UpdateServiceDto } from './dto/update-service.dto';
+import {
+  ServiceUsers,
+  ServiceUsersDocument,
+} from 'src/schemas/service-users.schema';
 
 @Injectable()
 export class ServicesService {
   constructor(
     @InjectModel(Service.name)
     private readonly serviceModel: Model<ServiceDocument>,
+
+    @InjectModel(ServiceUsers.name)
+    private readonly serviceUserModel: Model<ServiceUsersDocument>,
 
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
@@ -67,8 +77,8 @@ export class ServicesService {
   }
 
   //!--> add all service from DB...............................................................|
-  async getAllServices(): Promise<GetServiceDto[]> {
-    const services = await this.serviceModel.find().exec();
+  async getAllServices(selectedFields: any): Promise<GetServiceDto[]> {
+    const services = await this.serviceModel.find({}, selectedFields).exec();
 
     return plainToInstance(GetServiceDto, services, {
       excludeExtraneousValues: true,
@@ -77,7 +87,13 @@ export class ServicesService {
 
   //!--> add all active service from DB...............................................................|
   async getAllActiveServices(): Promise<GetServiceDto[]> {
-    const services = await this.getAllServices();
+    const selectedServiceFields = {
+      _id: 1,
+      serviceCode: 1,
+      serviceName: 1,
+      status: 1,
+    };
+    const services = await this.getAllServices(selectedServiceFields);
 
     return services.filter((item: any) => item.status == ServiceStatus.ACTIVE);
   }
@@ -87,7 +103,7 @@ export class ServicesService {
     const services = await this.getAllActiveServices();
 
     const definition: DropdownStructure = {
-      _id: '_id',
+      id: 'id',
       name: 'serviceName',
       code: 'serviceCode',
     };
@@ -109,10 +125,8 @@ export class ServicesService {
   }
 
   //!--> Update selected service.............................................................|
-  async updateService(dto: UpdateServiceDto, userId: string) {
-    const existingService = await this.serviceModel
-      .findOne({ _id: dto._id })
-      .exec();
+  async updateService(id: string, dto: UpdateServiceDto, userId: string) {
+    const existingService = await this.serviceModel.findOne({ _id: id }).exec();
 
     if (!existingService) {
       throw new ConflictException('Service not found');
@@ -121,7 +135,7 @@ export class ServicesService {
     const serviceExists = await this.serviceModel
       .findOne({
         serviceName: dto.serviceName,
-        _id: { $ne: dto._id },
+        _id: { $ne: id },
       })
       .exec();
 
@@ -130,7 +144,7 @@ export class ServicesService {
     }
 
     const updateService = await this.serviceModel.updateOne(
-      { _id: dto._id },
+      { _id: id },
       { $set: dto },
     );
 
@@ -158,6 +172,16 @@ export class ServicesService {
     const changer = await this.serviceModel.updateOne(
       { _id: id },
       { $set: { status: updateStatus } },
+    );
+
+    const serviceUserStatus: number =
+      updateStatus == ServiceUserStatus.ACTIVE
+        ? ServiceUserStatus.ACTIVE
+        : ServiceUserStatus.DISABLE;
+
+    const updateServiceUserStatus = await this.serviceUserModel.updateMany(
+      { serviceId: id },
+      { status: serviceUserStatus },
     );
 
     if (changer.modifiedCount !== 1) {

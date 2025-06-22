@@ -4,6 +4,9 @@ import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto';
 import * as argon from 'argon2';
 import { JwtPayload } from './jwt/jwt.payload';
+import { ActivatedUserDto } from './dto/activated-user.dto';
+import { plainToInstance } from 'class-transformer';
+import { GetUser } from 'src/config/decorators/user.decorator';
 
 @Injectable()
 export class AuthService {
@@ -30,18 +33,34 @@ export class AuthService {
       throw new UnauthorizedException('Unauthorized access!');
     }
 
+    // Create activated user object
+    const activeUser = plainToInstance(ActivatedUserDto, user, {
+      excludeExtraneousValues: true,
+    });
+
     const payload: JwtPayload = {
-      id: user._id,
+      empCode: user.userCode,
     };
 
     // return JWT_TOKEN to save frontend local storage
     return {
-      jwtToken: await this.jwtService.sign(payload),
+      jwtToken: await this.jwtService.sign(payload, {
+        secret: process.env.JWT_SECRET,
+      }),
+      userData: JSON.stringify(activeUser),
     };
   }
 
   //!--> Validate jwt token from DB.................................................................|
   async validateUser(payload: JwtPayload) {
-    return await this.userService.validateSelectedUser(payload.id);
+    return await this.userService.validateSelectedUser(payload.empCode);
+  }
+
+  async accessRoute(@GetUser() userId: string) {
+    if (userId) {
+      return true;
+    }
+
+    return false;
   }
 }
