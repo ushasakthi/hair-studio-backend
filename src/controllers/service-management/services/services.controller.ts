@@ -24,7 +24,16 @@ export class ServicesController {
   @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
   @Get('')
   async getAllServices() {
-    return await this.servicesService.getAllServices();
+    const selectedServiceFields = {
+      _id: 1,
+      serviceCode: 1,
+      serviceName: 1,
+      servicePrice: 1,
+      status: 1,
+      createdBy: 1,
+      createdDate: 1,
+    };
+    return await this.servicesService.getAllServices(selectedServiceFields);
   }
 
   //!--> Get all active services...................................................................|
@@ -44,19 +53,19 @@ export class ServicesController {
   //!--> Get single service for view .........................................................................|
   @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
   @Get(':id')
-  async getUser(@Param('id') id: string) {
+  async getService(@Param('id') id: string) {
     return await this.servicesService.getSingleService(id);
   }
 
   //!--> Update service ......................................................................................|
   @Access([UserAccess.ADMIN])
   @Put(':id')
-  async updateUser(
+  async updateService(
     @Param('id') id: string,
     @Body() dto: UpdateServiceDto,
     @GetUser() userId: string,
   ) {
-    return await this.servicesService.updateService(dto, userId);
+    return await this.servicesService.updateService(id, dto, userId);
   }
 
   //!--> change service status ......................................................................................|
