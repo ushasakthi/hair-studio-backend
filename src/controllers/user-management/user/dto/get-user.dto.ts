@@ -1,6 +1,7 @@
 import { Gender, UserType, Verification } from 'src/config/enums/user.enum';
-import { Expose } from 'class-transformer';
+import { Expose, Type } from 'class-transformer';
 import { UserRoleDocument } from 'src/schemas/user-role.schema';
+import { RoleDto } from './role-dto';
 
 export class GetUserDto {
   @Expose()
@@ -19,7 +20,8 @@ export class GetUserDto {
   userType: UserType;
 
   @Expose()
-  roleId: UserRoleDocument;
+  @Type(() => RoleDto)
+  roleId: RoleDto;
 
   @Expose()
   userCode: string;

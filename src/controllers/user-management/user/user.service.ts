@@ -119,8 +119,10 @@ export class UserService {
     const users = await this.userModel
       .find({ userType: userType })
       .select(selectedFields)
-      .populate('roleId')
-      .exec();
+      .populate({
+        path: 'roleId',
+        select: '_id roleName', // Include only _id and roleName
+      });
 
     return plainToInstance(GetUserDto, users, {
       excludeExtraneousValues: true,
