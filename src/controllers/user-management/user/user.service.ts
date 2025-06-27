@@ -22,12 +22,16 @@ import { EmailTemplateService } from 'src/templates/emails.template';
 import * as cheerio from 'cheerio';
 import { EmailService } from 'src/shared/email-sender.service';
 import { EmailStructure } from 'src/shared/interfaces/email.structure';
+import { UserRole, UserRoleDocument } from 'src/schemas/user-role.schema';
 
 @Injectable()
 export class UserService {
   constructor(
     @InjectModel(User.name)
     private readonly userModel: Model<UserDocument>,
+
+    @InjectModel(UserRole.name)
+    private readonly userRoleModel: Model<UserRoleDocument>,
 
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
@@ -115,6 +119,7 @@ export class UserService {
     const users = await this.userModel
       .find({ userType: userType })
       .select(selectedFields)
+      .populate('roleId')
       .exec();
 
     return plainToInstance(GetUserDto, users, {
@@ -141,7 +146,10 @@ export class UserService {
 
   //!--> Get single user ..................................................................|
   async getSingleUser(id: string): Promise<GetUserDto> {
-    const singleUser = await this.userModel.findOne({ _id: id }).exec();
+    const singleUser = await this.userModel
+      .findOne({ _id: id })
+      .populate('roleId')
+      .exec();
 
     if (!singleUser) {
       throw new ConflictException('User does not exits');
@@ -220,14 +228,15 @@ export class UserService {
 
   //!--> Find user, for login.............................................................|
   async findSelectedUser(email: string) {
-    const user = await this.userModel.findOne({ email: email });
+    const user = await this.userModel
+      .findOne({ email: email })
+      .populate('roleId');
     return user;
   }
 
   //!--> Validate user (payload), to access.........................................................|
   async validateSelectedUser(userCode: string) {
     const user = await this.userModel.findOne({ userCode: userCode });
-
     if (!user) {
       throw new UnauthorizedException('Unauthorized user!');
     }
@@ -241,8 +250,25 @@ export class UserService {
       userId: user.id,
       name: user.name,
       userType: user.userType,
+      roleId: user.roleId,
     };
 
     return existUser;
+  }
+
+  //!--> Get user roles ..................................................................|
+  async getAllUserRoles() {
+    const userRoles = await this.userRoleModel.find();
+
+    const definition: DropdownStructure = {
+      id: '_id',
+      name: 'roleName',
+      code: '',
+    };
+
+    return await this.dropdownConverterService.reStructure(
+      userRoles,
+      definition,
+    );
   }
 }

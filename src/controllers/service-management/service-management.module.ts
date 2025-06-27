@@ -16,6 +16,7 @@ import { User, UserSchema } from 'src/schemas/user.schema';
 import { UserService } from '../user-management/user/user.service';
 import { EmailService } from 'src/shared/email-sender.service';
 import { EmailTemplateService } from 'src/templates/emails.template';
+import { UserRole, UserRoleSchema } from 'src/schemas/user-role.schema';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { EmailTemplateService } from 'src/templates/emails.template';
       { name: Service.name, schema: ServiceSchema },
       { name: ServiceUsers.name, schema: ServiceUsersSchema },
       { name: User.name, schema: UserSchema },
+      { name: UserRole.name, schema: UserRoleSchema },
     ]),
   ],
   controllers: [ServicesController, ServiceUsersController],

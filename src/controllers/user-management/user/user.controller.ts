@@ -20,7 +20,7 @@ export class UserController {
 
   //!--> Get all users...................................................................|
   @Access([UserAccess.ADMIN])
-  @Get(':userType')
+  @Get(':userType/all')
   async getAllUsersbyType(@Param('userType') userType: string) {
     const selectedUserFields = {
       password: 0,
@@ -61,5 +61,12 @@ export class UserController {
   @Put(':id/disable-user')
   async changeStatus(@Param('id') id: string, @GetUser() userId: string) {
     return await this.userService.changeStatus(id, userId);
+  }
+
+  //!--> Get all users roles...................................................................|
+  @Access([UserAccess.ADMIN])
+  @Get('user-roles')
+  async getAllUserRolesDropdown() {
+    return await this.userService.getAllUserRoles();
   }
 }

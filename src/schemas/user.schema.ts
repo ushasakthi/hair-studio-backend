@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { UserType, Verification } from 'src/config/enums/user.enum';
+import { UserRoleDocument } from './user-role.schema';
 
 export type UserDocument = User & Document;
 
@@ -20,6 +21,9 @@ export class User {
 
   @Prop({ enum: UserType, required: true })
   userType: UserType;
+
+  @Prop({ type: String, ref: 'UserRole' })
+  roleId: UserRoleDocument['_id'];
 
   @Prop()
   status: boolean;

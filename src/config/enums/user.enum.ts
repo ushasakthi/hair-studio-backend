@@ -1,6 +1,6 @@
 export enum UserType {
   CUSTOMER = 'Customer',
-  HAIR_DRESSER = 'HairDresser',
+  HAIR_DRESSER = 'Staff',
   ADMIN = 'Admin',
 }
 
@@ -18,6 +18,6 @@ export enum Verification {
 
 export enum UserAccess {
   CUSTOMER = 'Customer',
-  HAIR_DRESSER = 'HairDresser',
+  HAIR_DRESSER = 'Staff',
   ADMIN = 'Admin',
 }

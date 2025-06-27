@@ -25,6 +25,10 @@ export class CreateUserDto {
   @IsEnum(UserType)
   userType: UserType;
 
+  @IsString()
+  @IsOptional()
+  roleId: string;
+
   @IsOptional()
   status: boolean;
 
