@@ -22,6 +22,20 @@ export class AuthController {
     return await this.authservice.register(dto);
   }
 
+  @Public()
+  @HttpCode(200)
+  @Post('resetrequest')
+  async resetPasswordRequest(@Body() data: any) {
+    return await this.authservice.resetPasswordRequest(data);
+  }
+
+  @Public()
+  @HttpCode(200)
+  @Post('resetpassword')
+  async resetpassword(@Body() data: any) {
+    return await this.authservice.resetpassword(data);
+  }
+
   //!--> Validate with front-end auth guard.............................................|
   @Get('access-route')
   async accessRoute() {

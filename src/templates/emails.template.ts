@@ -39,4 +39,32 @@ export class EmailTemplateService {
 
     return emailBody;
   }
+
+  async resetPasswordRequest(name: string, email: string, code: string) {
+    const emailBody = `
+    <h4>Hi ${name},</h4>
+
+    <p>You've recently requested to reset your password for your account.
+    Click the button below to proceed:</p>
+    <p></p>
+    
+    <a href=http://localhost:4200/account/reset-password?email=${email}&code=${code}" style="
+    background-color: #007bff;
+    color: white;
+    padding: 10px 20px;
+    text-decoration: none;
+    border-radius: 5px;
+    display: inline-block;
+    ">Reset Password</a>
+    
+    <p>If the button above doesn't work, paste this link into your browser:<br/>
+    <a href="http://localhost:4200/account/reset-password?email=${email}&code=${code}">
+    http://localhost:4200/account/reset-password?email=${email}&code=${code}</a></p>
+
+    <p>If you did not request this, please ignore this email.</p>
+
+    <p>Thanks,<br/>The Hair Studio Team</p>`;
+
+    return emailBody;
+  }
 }

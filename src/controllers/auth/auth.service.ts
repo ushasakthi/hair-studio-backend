@@ -85,6 +85,7 @@ export class AuthService {
 
     return false;
   }
+
   //!--> Register new customer ............................................................................|
   async register(dto: RegisterDto) {
     const existUserMail = await this.userModel.findOne({
@@ -154,5 +155,72 @@ export class AuthService {
     }
 
     return { message: 'Customer created successfully!', data: response };
+  }
+
+  //!--> Reset password ............................................................................|
+  async resetPasswordRequest(dto: any) {
+    const existUserMail = await this.userModel.findOne({
+      email: dto.email,
+    });
+
+    if (!existUserMail) {
+      throw new ConflictException('Account Cannot be found');
+    }
+
+    var num1 = new Date().valueOf();
+    var num2 = Math.random().toString(36).substring(10);
+    var resetOtp = num1 + num2;
+
+    const changer = await this.userModel.updateOne(
+      { email: existUserMail.email },
+      { $set: { resetOtp: resetOtp } },
+    );
+
+    const tempString = await this.emailTemplateService.resetPasswordRequest(
+      existUserMail.name,
+      existUserMail.email,
+      resetOtp,
+    );
+
+    const $ = cheerio.load(tempString);
+    const modifiedHtml = $.html();
+
+    const emailData: EmailStructure = {
+      receiver: dto.email,
+      heading: 'Reset Password Request',
+      template: modifiedHtml,
+    };
+
+    // Request to starting the mail service
+    const mailStatus = await this.emailSender.sendEmail(emailData);
+
+    if (!mailStatus) {
+      throw new BadRequestException(
+        'Sorry, confirmation cannot be sent to this email!',
+      );
+    }
+
+    return { message: 'Reset Password Email Has Sent' };
+  }
+
+  //!--> Reset password ............................................................................|
+  async resetpassword(dto: any) {
+    const userRecord = await this.userModel.findOne({
+      email: dto.email,
+      resetOtp: dto.v_code,
+    });
+
+    if (!userRecord) {
+      throw new ConflictException('Invaild Email or Recovery Code');
+    }
+
+    const encryptedPassword = await argon.hash(dto.password);
+
+    const changer = await this.userModel.updateOne(
+      { email: userRecord.email },
+      { $set: { password: encryptedPassword, resetOtp: null } },
+    );
+
+    return { message: 'Password reset successfully!' };
   }
 }
