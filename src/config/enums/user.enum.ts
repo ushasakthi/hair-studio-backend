@@ -21,3 +21,9 @@ export enum UserAccess {
   HAIR_DRESSER = 'Staff',
   ADMIN = 'Admin',
 }
+
+export const UserPrefix = {
+  [UserType.ADMIN]: 'U-',
+  [UserType.CUSTOMER]: 'C-',
+  [UserType.HAIR_DRESSER]: 'E-',
+};

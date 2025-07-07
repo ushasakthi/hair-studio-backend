@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { UserService } from '../user-management/user/user.service';
 import { JwtService } from '@nestjs/jwt';
 import { LoginDto } from './dto/login.dto';
@@ -7,12 +12,29 @@ import { JwtPayload } from './jwt/jwt.payload';
 import { ActivatedUserDto } from './dto/activated-user.dto';
 import { plainToInstance } from 'class-transformer';
 import { GetUser } from 'src/config/decorators/user.decorator';
+import { RegisterDto } from './dto/register.dto';
+import { User, UserDocument } from 'src/schemas/user.schema';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { EmailService } from 'src/shared/email-sender.service';
+import { EmailTemplateService } from 'src/templates/emails.template';
+import { EmailStructure } from 'src/shared/interfaces/email.structure';
+import * as cheerio from 'cheerio';
+import { UniqueCodeStructure } from 'src/shared/interfaces/unique-code.structure';
+import { UserPrefix } from 'src/config/enums/user.enum';
+import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
 
 @Injectable()
 export class AuthService {
   constructor(
+    @InjectModel(User.name)
+    private readonly userModel: Model<UserDocument>,
+
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
+    private readonly emailTemplateService: EmailTemplateService,
+    private emailSender: EmailService,
+    private readonly uniqueCodeGenetator: UniqueCodeGenerator,
   ) {}
 
   //!--> Login exist user............................................................................|
@@ -62,5 +84,75 @@ export class AuthService {
     }
 
     return false;
+  }
+  //!--> Register new customer ............................................................................|
+  async register(dto: RegisterDto) {
+    const existUserMail = await this.userModel.findOne({
+      email: dto.email,
+      userType: dto.userType,
+    });
+
+    if (existUserMail) {
+      throw new ConflictException('This email has been already registered!');
+    }
+
+    if (dto.password !== dto.confirmPassword) {
+      throw new ConflictException('Confirm Password Does Not Match!');
+    }
+
+    const encryptedPassword = await argon.hash(dto.password);
+
+    const tempString = await this.emailTemplateService.confirmRegistration(
+      dto.name,
+      dto.email,
+    );
+
+    const $ = cheerio.load(tempString);
+    const modifiedHtml = $.html();
+
+    const emailData: EmailStructure = {
+      receiver: dto.email,
+      heading: 'Customer Account Registration',
+      template: modifiedHtml,
+    };
+
+    // Request to starting the mail service
+    const mailStatus = await this.emailSender.sendEmail(emailData);
+
+    if (!mailStatus) {
+      throw new BadRequestException(
+        'Sorry, confirmation cannot be sent to this email!',
+      );
+    }
+
+    const uniqueCodeObject: UniqueCodeStructure = {
+      dataModel: this.userModel,
+      prefix: UserPrefix[dto.userType],
+      uniqueField: 'userCode',
+    };
+
+    const uniqueCode =
+      await this.uniqueCodeGenetator.create_newUniqueCode(uniqueCodeObject);
+
+    // Final user details with the encrypted password
+    const newUser: User = {
+      userCode: uniqueCode.requestId,
+      ...dto,
+      password: encryptedPassword,
+      status: true,
+      resetOtp: '',
+      roleId: null,
+      addressLine2: null,
+      dob: null,
+    };
+
+    const newData = new this.userModel(newUser);
+    const response = await newData.save();
+
+    if (!response) {
+      throw new BadRequestException('Cannot create this customer');
+    }
+
+    return { message: 'Customer created successfully!', data: response };
   }
 }

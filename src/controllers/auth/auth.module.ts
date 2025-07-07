@@ -10,9 +10,12 @@ import { UserService } from '../user-management/user/user.service';
 import { MongooseModule } from '@nestjs/mongoose';
 import { User, UserSchema } from 'src/schemas/user.schema';
 import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
+import { EmailService } from 'src/shared/email-sender.service';
+import { EmailTemplateService } from 'src/templates/emails.template';
 
 @Module({
   imports: [
+    MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
     ConfigModule.forRoot(),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({
@@ -23,6 +26,12 @@ import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
     UserManagementModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    UniqueCodeGenerator,
+    EmailTemplateService,
+    EmailService,
+  ],
 })
 export class AuthModule {}

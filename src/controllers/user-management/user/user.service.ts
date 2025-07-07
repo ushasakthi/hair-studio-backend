@@ -23,6 +23,7 @@ import * as cheerio from 'cheerio';
 import { EmailService } from 'src/shared/email-sender.service';
 import { EmailStructure } from 'src/shared/interfaces/email.structure';
 import { UserRole, UserRoleDocument } from 'src/schemas/user-role.schema';
+import { UserPrefix } from 'src/config/enums/user.enum';
 
 @Injectable()
 export class UserService {
@@ -71,7 +72,7 @@ export class UserService {
 
     const emailData: EmailStructure = {
       receiver: dto.email,
-      heading: 'User Account Creation',
+      heading: `${dto.userType} Account Creation`,
       template: modifiedHtml,
     };
 
@@ -86,7 +87,7 @@ export class UserService {
 
     const uniqueCodeObject: UniqueCodeStructure = {
       dataModel: this.userModel,
-      prefix: 'U-',
+      prefix: UserPrefix[dto.userType],
       uniqueField: 'userCode',
     };
 
@@ -106,10 +107,10 @@ export class UserService {
     const response = await newData.save();
 
     if (!response) {
-      throw new BadRequestException('Cannot create this user');
+      throw new BadRequestException(`Cannot create this ${dto.userType}`);
     }
 
-    return { message: 'User created successfully!', data: response };
+    return { message: `${dto.userType} created successfully!`, data: response };
   }
 
   async getAllUsersbyType(
@@ -154,7 +155,7 @@ export class UserService {
       .exec();
 
     if (!singleUser) {
-      throw new ConflictException('User does not exits');
+      throw new ConflictException('Account does not exits');
     }
 
     return plainToInstance(GetUserDto, singleUser.toObject());
@@ -165,7 +166,7 @@ export class UserService {
     const existingUser = await this.userModel.findOne({ _id: id }).exec();
 
     if (!existingUser) {
-      throw new ConflictException('User not found');
+      throw new ConflictException('Account not found');
     }
 
     // const userExists = await this.userModel
@@ -182,10 +183,10 @@ export class UserService {
     );
 
     if (updateUser.matchedCount !== 1) {
-      throw new UnprocessableEntityException('Cannot update this user');
+      throw new UnprocessableEntityException('Cannot update this account');
     }
 
-    return { message: 'User updated successfully!' };
+    return { message: 'Account updated successfully!' };
   }
 
   //!--> Change user status...............................................................|
@@ -218,13 +219,13 @@ export class UserService {
       } else {
         change = 'disable';
       }
-      throw new BadRequestException(`Cannot ${change} this user!`);
+      throw new BadRequestException(`Cannot ${change} this Account!`);
     }
 
     if (updateStatus === true) {
-      return { message: 'User enabled successfully!' };
+      return { message: 'Account enabled successfully!' };
     } else {
-      return { message: 'User disabled successfully!' };
+      return { message: 'Account disabled successfully!' };
     }
   }
 
