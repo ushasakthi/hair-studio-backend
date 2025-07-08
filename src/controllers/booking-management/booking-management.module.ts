@@ -18,6 +18,7 @@ import {
   BookingSlots,
   BookingSlotsSchema,
 } from 'src/schemas/booking-slots.schema';
+import { BookingLog, BookingLogSchema } from 'src/schemas/booking-log.schema';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import {
       { name: Service.name, schema: ServiceSchema },
       { name: ServiceUsers.name, schema: ServiceUsersSchema },
       { name: Slots.name, schema: SlotsSchema },
+      { name: BookingLog.name, schema: BookingLogSchema },
     ]),
   ],
   controllers: [BookingsController],

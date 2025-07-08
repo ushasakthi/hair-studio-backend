@@ -62,6 +62,7 @@ export class AuthService {
 
     const payload: JwtPayload = {
       empCode: user.userCode,
+      id: user._id,
     };
 
     // return JWT_TOKEN to save frontend local storage

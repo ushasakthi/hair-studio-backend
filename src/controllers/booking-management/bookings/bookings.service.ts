@@ -32,6 +32,7 @@ import {
 import { FilterAvailableSlotsDto } from './dto/filter-available-slots.dto';
 import * as moment from 'moment';
 import { title } from 'process';
+import { BookingLog, BookingLogDocument } from 'src/schemas/booking-log.schema';
 
 @Injectable()
 export class BookingsService {
@@ -53,6 +54,9 @@ export class BookingsService {
 
     @InjectModel(Slots.name)
     private readonly slotsModel: Model<SlotsDocument>,
+
+    @InjectModel(BookingLog.name)
+    private readonly bookingLogModel: Model<BookingLogDocument>,
 
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
@@ -334,5 +338,119 @@ export class BookingsService {
     );
 
     return bookings;
+  }
+
+  async getBookingDetails(id: string) {
+    const booking = await this.bookingModel
+      .findOne({ _id: id })
+      .populate('customerId')
+      .exec();
+
+    if (!booking) {
+      throw new ConflictException('Appointment not found');
+    }
+
+    const bookingSlots = await this.bookingSlotsModel
+      .find({ bookingId: id })
+      .populate('staffId serviceId')
+      .exec();
+
+    const bookingLogs = await this.bookingLogModel
+      .find({ bookingId: id })
+      .populate('createdBy')
+      .exec();
+
+    return { booking, bookingSlots, bookingLogs };
+  }
+
+  async updateBookingStatus(id: string, status: string, userId: string) {
+    const booking = await this.bookingModel.findOne({ _id: id }).exec();
+
+    if (!booking) {
+      throw new BadRequestException('Appointment not found');
+    }
+
+    if (booking.status == status) {
+      throw new BadRequestException('Appointment is already updated!');
+    }
+
+    this.bookingDependencyStatusError(status, booking.status);
+
+    const changer = await this.bookingModel.updateOne(
+      { _id: id },
+      { $set: { status: status } },
+    );
+
+    // Final booking log details
+    const newBookingLog: BookingLog = {
+      bookingId: id,
+      fromStatus: booking.status,
+      toStatus: status,
+      remarks: `Appointment ${booking.bookingCode} has updated to ${status} status On ${moment(new Date()).format('YYYY-MM-DD')}`,
+      createdBy: userId,
+    };
+
+    const newData = new this.bookingLogModel(newBookingLog);
+    const response = await newData.save();
+
+    return {
+      message: 'Booking status updated successfully!',
+    };
+  }
+
+  bookingDependencyStatusError(status: string, booking_status: any) {
+    if (
+      status == BookingStatus.CANCEL &&
+      [
+        BookingStatus.ACTIVE,
+        BookingStatus.COMPLETE,
+        BookingStatus.RESCHEDULE,
+      ].includes(booking_status)
+    ) {
+      throw new BadRequestException('Appointment cannot be updated!');
+    } else if (
+      status == BookingStatus.PENDING &&
+      [
+        BookingStatus.PENDING,
+        BookingStatus.CONFIRM,
+        BookingStatus.COMPLETE,
+        BookingStatus.CANCEL,
+        BookingStatus.ACTIVE,
+        BookingStatus.RESCHEDULE,
+      ].includes(booking_status)
+    ) {
+      throw new BadRequestException('Appointment cannot be updated!');
+    } else if (
+      status == BookingStatus.CONFIRM &&
+      [
+        BookingStatus.CONFIRM,
+        BookingStatus.ACTIVE,
+        BookingStatus.COMPLETE,
+        BookingStatus.CANCEL,
+        BookingStatus.RESCHEDULE,
+      ].includes(booking_status)
+    ) {
+      throw new BadRequestException('Appointment cannot be updated!');
+    } else if (
+      status == BookingStatus.ACTIVE &&
+      [
+        BookingStatus.ACTIVE,
+        BookingStatus.COMPLETE,
+        BookingStatus.RESCHEDULE,
+        BookingStatus.CANCEL,
+        BookingStatus.RESCHEDULE,
+      ].includes(booking_status)
+    ) {
+      throw new BadRequestException('Appointment cannot be updated!');
+    } else if (
+      status == BookingStatus.ACTIVE &&
+      [
+        BookingStatus.COMPLETE,
+        BookingStatus.RESCHEDULE,
+        BookingStatus.CANCEL,
+      ].includes(booking_status)
+    ) {
+      throw new BadRequestException('Appointment cannot be updated!');
+    }
   }
 }
