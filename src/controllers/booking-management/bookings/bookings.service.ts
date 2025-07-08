@@ -30,6 +30,8 @@ import {
   BookingSlotsDocument,
 } from 'src/schemas/booking-slots.schema';
 import { FilterAvailableSlotsDto } from './dto/filter-available-slots.dto';
+import * as moment from 'moment';
+import { title } from 'process';
 
 @Injectable()
 export class BookingsService {
@@ -146,12 +148,15 @@ export class BookingsService {
         .map((sc) => [sc._id.toString(), true]),
     );
 
+    const currentTime = moment(new Date()).format('HH:mm');
+
     // Now build the final array
     const availableSlots = allSlots.map((slot) => ({
       id: slot._id.toString(),
       slotFrom: slot.slotFrom,
       slotTo: slot.slotTo,
       status:
+        moment(slot.slotFrom, 'HH:mm').isBefore(moment(currentTime, 'HH:mm')) ||
         detailsMap.has(slot._id.toString()) ||
         highCountMap.has(slot._id.toString()),
     }));
@@ -251,6 +256,7 @@ export class BookingsService {
       bookingId: response._id.toString(),
       serviceUserId: serviceUserId,
       slotId: existSlot._id.toString(),
+      bookingDate: dto.bookingDate,
       slotFrom: existSlot.slotFrom,
       slotTo: existSlot.slotTo,
       servicePrice: existService.servicePrice,
@@ -269,5 +275,64 @@ export class BookingsService {
       data: response,
       slot: slotResponse,
     };
+  }
+
+  //!--> get calendar events for add booking...............................................................|
+  async getCalendarEvents() {
+    const currentDate = moment(new Date()).startOf('day').format('YYYY-MM-DD');
+    const endDate = moment(new Date()).endOf('month').format('YYYY-MM-DD');
+    const currentTime = moment(new Date()).format('HH:mm');
+
+    const bookings = await this.bookingSlotsModel
+      .find({
+        bookingDate: {
+          $gte: currentDate,
+          $lte: endDate,
+        },
+        slotFrom: {
+          $gte: currentTime,
+        },
+      })
+      .populate('serviceId staffId')
+      .exec();
+
+    // Now build the final array
+    const events = bookings.map((booking: any) => ({
+      title: `${booking?.serviceId?.serviceName} with ${booking?.staffId?.name} at ${booking?.slotFrom}`,
+      date: moment(booking.bookingDate).format('YYYY-MM-DD'),
+    }));
+
+    return events;
+  }
+
+  async getDateWiseBooking(date: string) {
+    const allRecords = await this.bookingSlotsModel
+      .find({
+        bookingDate: date,
+      })
+      .populate('serviceId staffId bookingId')
+      .exec();
+
+    // Now build the final array
+    const bookings = await Promise.all(
+      allRecords.map(async (booking: any) => {
+        const customer = await this.userModel.findOne({
+          _id: booking.bookingId.customerId,
+        });
+
+        return {
+          id: booking?.bookingId?._id,
+          slotFromTime: booking?.slotFrom,
+          slotToTime: booking?.slotTo,
+          serviceName: booking?.serviceId?.serviceName,
+          staffName: booking?.staffId?.name,
+          clientName: customer?.name,
+          date: moment(booking.bookingDate).format('YYYY-MM-DD'),
+          status: booking.bookingId?.status,
+        };
+      }),
+    );
+
+    return bookings;
   }
 }

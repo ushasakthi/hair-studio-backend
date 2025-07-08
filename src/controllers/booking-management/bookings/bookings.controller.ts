@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { BookingsService } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { Access } from 'src/config/decorators/role.decorator';
@@ -28,5 +28,15 @@ export class BookingsController {
   @Post('available-slots')
   async getAvailableSlots(@Body() dto: FilterAvailableSlotsDto) {
     return await this.bookingService.getAvailableSlots(dto);
+  }
+
+  @Get('calendar-events')
+  async getCalendarEvents() {
+    return await this.bookingService.getCalendarEvents();
+  }
+
+  @Get(':date')
+  async getDateWiseBooking(@Param('date') date: string) {
+    return await this.bookingService.getDateWiseBooking(date);
   }
 }

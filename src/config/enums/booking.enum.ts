@@ -2,7 +2,9 @@ export enum BookingStatus {
   PENDING = 'Pending',
   CONFIRM = 'Confirmed',
   CANCEL = 'Cancelled',
-  REJECT = 'Rejected',
+  ACTIVE = 'Active',
+  COMPLETE = 'Completed',
+  RESCHEDULE = 'Rescheduled',
 }
 
 export enum SlotStatus {
