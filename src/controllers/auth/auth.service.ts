@@ -90,7 +90,6 @@ export class AuthService {
   async register(dto: RegisterDto) {
     const existUserMail = await this.userModel.findOne({
       email: dto.email,
-      userType: dto.userType,
     });
 
     if (existUserMail) {

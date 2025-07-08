@@ -69,4 +69,11 @@ export class UserController {
   async getAllUserRolesDropdown() {
     return await this.userService.getAllUserRoles();
   }
+
+  //!--> Get logges user for view .........................................................................|
+  @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
+  @Post('logged')
+  async findLoggedUser(@Body() data: any) {
+    return await this.userService.getLoggedUser(data.email);
+  }
 }

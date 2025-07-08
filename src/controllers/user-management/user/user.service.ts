@@ -44,7 +44,6 @@ export class UserService {
   async createNewUser(dto: CreateUserDto, userId: string) {
     const existUserMail = await this.userModel.findOne({
       email: dto.email,
-      userType: dto.userType,
     });
 
     if (existUserMail) {
@@ -81,7 +80,7 @@ export class UserService {
 
     if (!mailStatus) {
       throw new BadRequestException(
-        'Sorry, password cannot be sent to this office email!',
+        'Sorry, password cannot be sent to this email!',
       );
     }
 
@@ -152,6 +151,7 @@ export class UserService {
     const singleUser = await this.userModel
       .findOne({ _id: id })
       .populate('roleId')
+      .select('-password -resetOtp')
       .exec();
 
     if (!singleUser) {
@@ -273,5 +273,19 @@ export class UserService {
       userRoles,
       definition,
     );
+  }
+
+  //!--> Get single user ..................................................................|
+  async getLoggedUser(email: string): Promise<GetUserDto> {
+    const singleUser = await this.userModel
+      .findOne({ email: email })
+      .select('-password -roleId -resetOtp')
+      .exec();
+
+    if (!singleUser) {
+      throw new ConflictException('Account does not exits');
+    }
+
+    return plainToInstance(GetUserDto, singleUser.toObject());
   }
 }
