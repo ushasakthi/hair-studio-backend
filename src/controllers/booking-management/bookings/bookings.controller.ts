@@ -52,6 +52,7 @@ export class BookingsController {
   async getBooking(@Param('id') id: string) {
     return await this.bookingService.getBookingDetails(id);
   }
+
   @Put(':id/:status/change-status')
   async updateBookingStatus(
     @Param('id') id: string,
