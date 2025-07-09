@@ -8,22 +8,32 @@ import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
 import { DropdownConverterService } from 'src/shared/dropdown-converter.service';
 import { EmailTemplateService } from 'src/templates/emails.template';
 import { EmailService } from 'src/shared/email-sender.service';
+import { PermissionController } from './permission/permission.controller';
+import { PermissionService } from './permission/permission.service';
+import { Permission, PermissionSchema } from 'src/schemas/permission.schema';
+import {
+  RolePermissions,
+  RolePermissionsSchema,
+} from 'src/schemas/role-permissions.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema },
       { name: UserRole.name, schema: UserRoleSchema },
+      { name: Permission.name, schema: PermissionSchema },
+      { name: RolePermissions.name, schema: RolePermissionsSchema },
     ]),
   ],
 
-  controllers: [UserController],
+  controllers: [UserController, PermissionController],
   providers: [
     UserService,
     UniqueCodeGenerator,
     DropdownConverterService,
     EmailTemplateService,
     EmailService,
+    PermissionService,
   ],
   exports: [UserService],
 })

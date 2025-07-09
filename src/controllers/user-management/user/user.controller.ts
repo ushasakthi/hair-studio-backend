@@ -66,8 +66,15 @@ export class UserController {
   //!--> Get all users roles...................................................................|
   @Access([UserAccess.ADMIN])
   @Get('user-roles')
-  async getAllUserRolesDropdown() {
+  async getAllUserRoles() {
     return await this.userService.getAllUserRoles();
+  }
+
+  //!--> Get all users roles...................................................................|
+  @Access([UserAccess.ADMIN])
+  @Get('user-roles/selection')
+  async getAllUserRolesDropdown() {
+    return await this.userService.getUserRolesDrops();
   }
 
   //!--> Get logges user for view .........................................................................|

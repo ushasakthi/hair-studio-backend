@@ -12,10 +12,17 @@ import { User, UserSchema } from 'src/schemas/user.schema';
 import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
 import { EmailService } from 'src/shared/email-sender.service';
 import { EmailTemplateService } from 'src/templates/emails.template';
+import {
+  RolePermissions,
+  RolePermissionsSchema,
+} from 'src/schemas/role-permissions.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    MongooseModule.forFeature([
+      { name: RolePermissions.name, schema: RolePermissionsSchema },
+    ]),
     ConfigModule.forRoot(),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({

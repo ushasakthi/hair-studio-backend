@@ -24,6 +24,7 @@ import { EmailService } from 'src/shared/email-sender.service';
 import { EmailStructure } from 'src/shared/interfaces/email.structure';
 import { UserRole, UserRoleDocument } from 'src/schemas/user-role.schema';
 import { UserPrefix } from 'src/config/enums/user.enum';
+import { GetRoleDto } from './dto/get-role-dto';
 
 @Injectable()
 export class UserService {
@@ -260,7 +261,7 @@ export class UserService {
   }
 
   //!--> Get user roles ..................................................................|
-  async getAllUserRoles() {
+  async getUserRolesDrops() {
     const userRoles = await this.userRoleModel.find();
 
     const definition: DropdownStructure = {
@@ -272,6 +273,16 @@ export class UserService {
     return await this.dropdownConverterService.reStructure(
       userRoles,
       definition,
+    );
+  }
+
+  //!--> Get user roles ..................................................................|
+  async getAllUserRoles(): Promise<GetRoleDto[]> {
+    const userRoles = await this.userRoleModel.find();
+
+    return plainToInstance(
+      GetRoleDto,
+      userRoles.map((role) => role.toObject()),
     );
   }
 

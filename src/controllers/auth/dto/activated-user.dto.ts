@@ -20,4 +20,7 @@ export class ActivatedUserDto {
 
   @Expose()
   status: boolean;
+
+  @Expose()
+  permissions: any[];
 }

@@ -21,14 +21,21 @@ import { EmailTemplateService } from 'src/templates/emails.template';
 import { EmailStructure } from 'src/shared/interfaces/email.structure';
 import * as cheerio from 'cheerio';
 import { UniqueCodeStructure } from 'src/shared/interfaces/unique-code.structure';
-import { UserPrefix } from 'src/config/enums/user.enum';
+import { UserPrefix, UserType } from 'src/config/enums/user.enum';
 import { UniqueCodeGenerator } from 'src/shared/unique-code.service';
+import {
+  RolePermissions,
+  RolePermissionsDocument,
+} from 'src/schemas/role-permissions.schema';
 
 @Injectable()
 export class AuthService {
   constructor(
     @InjectModel(User.name)
     private readonly userModel: Model<UserDocument>,
+
+    @InjectModel(RolePermissions.name)
+    private readonly rolePermissionsModel: Model<RolePermissionsDocument>,
 
     private readonly userService: UserService,
     private readonly jwtService: JwtService,
@@ -59,6 +66,19 @@ export class AuthService {
     const activeUser = plainToInstance(ActivatedUserDto, user, {
       excludeExtraneousValues: true,
     });
+
+    let permissions = [];
+
+    if (user.userType == UserType.ADMIN) {
+      const rolePermissions = await this.rolePermissionsModel
+        .find({ roleId: (user.roleId as any)._id.toString() })
+        .populate({ path: 'permId' })
+        .exec();
+
+      permissions = rolePermissions.map((perm: any) => +perm.permId.permNo);
+    }
+
+    activeUser.permissions = permissions;
 
     const payload: JwtPayload = {
       empCode: user.userCode,
