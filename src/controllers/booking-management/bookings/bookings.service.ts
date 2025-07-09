@@ -706,6 +706,18 @@ export class BookingsService {
       { $set: { status: SlotStatus.DISABLE } },
     );
 
+    // Final booking log details
+    const newBookingLog: BookingLog = {
+      bookingId: existPrevBooking._id.toString(),
+      fromStatus: existPrevBooking.status,
+      toStatus: BookingStatus.RESCHEDULE,
+      remarks: `Appointment ${existPrevBooking.bookingCode} has updated to ${BookingStatus.RESCHEDULE} status On ${moment(new Date()).format('YYYY-MM-DD')}`,
+      createdBy: userId,
+    };
+
+    const newLogData = new this.bookingLogModel(newBookingLog);
+    const logResponse = await newLogData.save();
+
     return {
       message: 'Booking Rescheduled successfully!',
       data: response,
