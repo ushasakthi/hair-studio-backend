@@ -26,6 +26,9 @@ export class BookingSlots {
   @Prop({ type: String, ref: 'Slots', required: true })
   slotId: SlotsDocument['_id'];
 
+  @Prop({ type: String, ref: 'User', required: true })
+  customerId: UserDocument['_id'];
+
   @Prop()
   bookingDate: string;
 

@@ -152,6 +152,8 @@ export class BookingsService {
         .map((sc) => [sc._id.toString(), true]),
     );
 
+    const currentDate = moment(new Date()).format('YYYY-MM-DD');
+
     const currentTime = moment(new Date()).format('HH:mm');
 
     // Now build the final array
@@ -160,7 +162,12 @@ export class BookingsService {
       slotFrom: slot.slotFrom,
       slotTo: slot.slotTo,
       status:
-        moment(slot.slotFrom, 'HH:mm').isBefore(moment(currentTime, 'HH:mm')) ||
+        (moment(currentDate, 'YYYY-MM-DD').isSame(
+          moment(dto.selectedDate, 'YYYY-MM-DD'),
+        ) &&
+          moment(slot.slotFrom, 'HH:mm').isBefore(
+            moment(currentTime, 'HH:mm'),
+          )) ||
         detailsMap.has(slot._id.toString()) ||
         highCountMap.has(slot._id.toString()),
     }));
@@ -227,6 +234,17 @@ export class BookingsService {
       throw new ConflictException('Slot is not available');
     }
 
+    const existBooking = await this.bookingSlotsModel.findOne({
+      customerId: existCustomer._id.toString(),
+      bookingDate: dto.bookingDate,
+      serviceId: existService._id.toString(),
+      status: SlotStatus.ACTIVE,
+    });
+
+    if (existBooking) {
+      throw new ConflictException('Booking already made for another slot!');
+    }
+
     const uniqueCodeObject: UniqueCodeStructure = {
       dataModel: this.bookingModel,
       prefix: 'B-',
@@ -256,8 +274,9 @@ export class BookingsService {
     // Final booking SLOT details
     const newBookingSlot: BookingSlots = {
       staffId: staffId,
-      serviceId: existService._id.toString(),
       bookingId: response._id.toString(),
+      serviceId: existService._id.toString(),
+      customerId: existCustomer._id.toString(),
       serviceUserId: serviceUserId,
       slotId: existSlot._id.toString(),
       bookingDate: dto.bookingDate,
@@ -274,6 +293,27 @@ export class BookingsService {
       throw new BadRequestException('Cannot create this user');
     }
 
+    const sumTotalPrice = await this.bookingSlotsModel.aggregate([
+      {
+        $match: {
+          bookingId: response._id.toString(),
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalPrice: {
+            $sum: '$servicePrice',
+          },
+        },
+      },
+    ]);
+
+    const changer = await this.bookingModel.updateOne(
+      { _id: response._id.toString() },
+      { $set: { totalPrice: sumTotalPrice[0].totalPrice } },
+    );
+
     return {
       message: 'Booking created successfully!',
       data: response,
@@ -282,7 +322,7 @@ export class BookingsService {
   }
 
   //!--> get calendar events for add booking...............................................................|
-  async getCalendarEvents() {
+  async getCalendarEvents(userType: string, userId: string) {
     const currentDate = moment(new Date()).startOf('day').format('YYYY-MM-DD');
     const endDate = moment(new Date()).endOf('month').format('YYYY-MM-DD');
     const currentTime = moment(new Date()).format('HH:mm');
@@ -293,51 +333,109 @@ export class BookingsService {
           $gte: currentDate,
           $lte: endDate,
         },
-        slotFrom: {
-          $gte: currentTime,
-        },
       })
-      .populate('serviceId staffId')
+      .populate('serviceId staffId bookingId')
+      .sort({ slotFrom: -1 })
       .exec();
 
     // Now build the final array
-    const events = bookings.map((booking: any) => ({
-      title: `${booking?.serviceId?.serviceName} with ${booking?.staffId?.name} at ${booking?.slotFrom}`,
-      date: moment(booking.bookingDate).format('YYYY-MM-DD'),
-    }));
+    const events = await Promise.all(
+      bookings.map(async (booking: any) => {
+        if (
+          booking.slotFrom < currentTime &&
+          booking.bookingDate == currentDate
+        ) {
+          return null;
+        }
 
-    return events;
+        if (userType == UserType.ADMIN) {
+          return {
+            title: `${booking?.serviceId?.serviceName} with ${booking?.staffId?.name} at ${booking?.slotFrom}`,
+            date: moment(booking.bookingDate).format('YYYY-MM-DD'),
+          };
+        } else if (
+          userType == UserType.HAIR_DRESSER &&
+          booking?.staffId?._id == userId
+        ) {
+          return {
+            title: `${booking?.serviceId?.serviceName} with ${booking?.staffId?.name} at ${booking?.slotFrom}`,
+            date: moment(booking.bookingDate).format('YYYY-MM-DD'),
+          };
+        } else if (
+          userType == UserType.CUSTOMER &&
+          booking?.customerId == userId
+        ) {
+          return {
+            title: `${booking?.serviceId?.serviceName} with ${booking?.staffId?.name} at ${booking?.slotFrom}`,
+            date: moment(booking.bookingDate).format('YYYY-MM-DD'),
+          };
+        }
+
+        return null;
+      }),
+    );
+
+    return events.filter((item) => item !== null);
   }
 
-  async getDateWiseBooking(date: string) {
+  async getDateWiseBooking(userType: string, date: string, userId: string) {
     const allRecords = await this.bookingSlotsModel
       .find({
         bookingDate: date,
       })
-      .populate('serviceId staffId bookingId')
+      .populate('serviceId staffId bookingId customerId')
+      .sort({ slotFrom: -1 })
       .exec();
 
     // Now build the final array
     const bookings = await Promise.all(
       allRecords.map(async (booking: any) => {
-        const customer = await this.userModel.findOne({
-          _id: booking.bookingId.customerId,
-        });
+        if (userType == UserType.ADMIN) {
+          return {
+            id: booking?.bookingId?._id,
+            slotFromTime: booking?.slotFrom,
+            slotToTime: booking?.slotTo,
+            serviceName: booking?.serviceId?.serviceName,
+            staffName: booking?.staffId?.name,
+            clientName: booking?.customerId?.name,
+            date: moment(booking.bookingDate).format('YYYY-MM-DD'),
+            status: booking.bookingId?.status,
+          };
+        } else if (
+          userType == UserType.HAIR_DRESSER &&
+          booking?.staffId?._id == userId
+        ) {
+          return {
+            id: booking?.bookingId?._id,
+            slotFromTime: booking?.slotFrom,
+            slotToTime: booking?.slotTo,
+            serviceName: booking?.serviceId?.serviceName,
+            staffName: booking?.staffId?.name,
+            clientName: booking?.customerId?.name,
+            date: moment(booking.bookingDate).format('YYYY-MM-DD'),
+            status: booking.bookingId?.status,
+          };
+        } else if (
+          userType == UserType.CUSTOMER &&
+          booking?.customerId?._id == userId
+        ) {
+          return {
+            id: booking?.bookingId?._id,
+            slotFromTime: booking?.slotFrom,
+            slotToTime: booking?.slotTo,
+            serviceName: booking?.serviceId?.serviceName,
+            staffName: booking?.staffId?.name,
+            clientName: booking?.customerId?.name,
+            date: moment(booking.bookingDate).format('YYYY-MM-DD'),
+            status: booking.bookingId?.status,
+          };
+        }
 
-        return {
-          id: booking?.bookingId?._id,
-          slotFromTime: booking?.slotFrom,
-          slotToTime: booking?.slotTo,
-          serviceName: booking?.serviceId?.serviceName,
-          staffName: booking?.staffId?.name,
-          clientName: customer?.name,
-          date: moment(booking.bookingDate).format('YYYY-MM-DD'),
-          status: booking.bookingId?.status,
-        };
+        return null;
       }),
     );
 
-    return bookings;
+    return bookings.filter((item) => item !== null);
   }
 
   async getBookingDetails(id: string) {
@@ -381,6 +479,12 @@ export class BookingsService {
       { $set: { status: status } },
     );
 
+    if (status == BookingStatus.CANCEL) {
+      const changer2 = await this.bookingSlotsModel.updateOne(
+        { bookingId: id },
+        { $set: { status: SlotStatus.DISABLE } },
+      );
+    }
     // Final booking log details
     const newBookingLog: BookingLog = {
       bookingId: id,

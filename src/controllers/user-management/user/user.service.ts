@@ -131,9 +131,15 @@ export class UserService {
   }
 
   //!--> Get all users for dropdown....................................................|
-  async getAllUsersForDropdown(userType: string): Promise<any> {
+  async getAllUsersForDropdown(userType: string, userId: string): Promise<any> {
+    const loggedUser = await this.userModel.findOne({ _id: userId }).exec();
+
     const selectedUserFields = { _id: 1, name: 1, userCode: 1 };
-    const users = await this.getAllUsersbyType(userType, selectedUserFields);
+    let users = await this.getAllUsersbyType(userType, selectedUserFields);
+
+    if (userType == loggedUser.userType) {
+      users = users.filter((user) => user.id == userId);
+    }
 
     const definition: DropdownStructure = {
       id: 'id',

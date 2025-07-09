@@ -11,7 +11,7 @@ export class BookingsController {
   constructor(private bookingService: BookingsService) {}
 
   //!--> Create new service.................................................................................|
-  @Access([UserAccess.ADMIN])
+  @Access([UserAccess.ADMIN, UserAccess.CUSTOMER])
   @Post('')
   async createNewBooking(
     @Body() dto: CreateBookingDto,
@@ -30,14 +30,21 @@ export class BookingsController {
     return await this.bookingService.getAvailableSlots(dto);
   }
 
-  @Get('calendar-events')
-  async getCalendarEvents() {
-    return await this.bookingService.getCalendarEvents();
+  @Get(':userType/calendar-events')
+  async getCalendarEvents(
+    @Param('userType') userType: string,
+    @GetUser() userId: string,
+  ) {
+    return await this.bookingService.getCalendarEvents(userType, userId);
   }
 
-  @Get(':date/bookings')
-  async getDateWiseBooking(@Param('date') date: string) {
-    return await this.bookingService.getDateWiseBooking(date);
+  @Get(':userType/:date/bookings')
+  async getDateWiseBooking(
+    @Param('userType') userType: string,
+    @Param('date') date: string,
+    @GetUser() userId: string,
+  ) {
+    return await this.bookingService.getDateWiseBooking(userType, date, userId);
   }
 
   @Get(':id/details')

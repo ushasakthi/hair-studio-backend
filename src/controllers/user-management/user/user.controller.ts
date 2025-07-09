@@ -34,8 +34,11 @@ export class UserController {
   //!--> Get all users for dropdown...................................................................|
   @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
   @Get(':userType/selection')
-  async getAllUsersForDropdown(@Param('userType') userType: string) {
-    return await this.userService.getAllUsersForDropdown(userType);
+  async getAllUsersForDropdown(
+    @Param('userType') userType: string,
+    @GetUser() userId: string,
+  ) {
+    return await this.userService.getAllUsersForDropdown(userType, userId);
   }
 
   //!--> Get single user for view .........................................................................|
