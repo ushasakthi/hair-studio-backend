@@ -1,9 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { UserDocument } from './user.schema';
-import { ServiceDocument } from './service.schema';
 import { BookingStatus } from 'src/config/enums/booking.enum';
-import { BookingSlotsDocument } from './booking-slots.schema';
 
 export type BookingDocument = Booking & Document;
 
@@ -26,6 +24,12 @@ export class Booking {
 
   @Prop({ type: String, ref: 'User' })
   createdBy: UserDocument['_id'];
+
+  @Prop({ type: String, ref: 'Booking' })
+  prevBookingId: BookingDocument['_id'];
+
+  @Prop({ type: String, ref: 'Booking' })
+  rescheduleBookingId: BookingDocument['_id'];
 }
 
 export const BookingSchema = SchemaFactory.createForClass(Booking);

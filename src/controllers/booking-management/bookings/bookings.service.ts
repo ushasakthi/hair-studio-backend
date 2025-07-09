@@ -33,6 +33,7 @@ import { FilterAvailableSlotsDto } from './dto/filter-available-slots.dto';
 import * as moment from 'moment';
 import { title } from 'process';
 import { BookingLog, BookingLogDocument } from 'src/schemas/booking-log.schema';
+import { RescheduleBookingDto } from './dto/reschedule-booking.dto';
 
 @Injectable()
 export class BookingsService {
@@ -262,6 +263,8 @@ export class BookingsService {
       status: BookingStatus.PENDING,
       totalPrice: 0,
       createdBy: userId,
+      prevBookingId: null,
+      rescheduleBookingId: null,
     };
 
     const newData = new this.bookingModel(newBooking);
@@ -441,7 +444,7 @@ export class BookingsService {
   async getBookingDetails(id: string) {
     const booking = await this.bookingModel
       .findOne({ _id: id })
-      .populate('customerId')
+      .populate('customerId prevBookingId rescheduleBookingId')
       .exec();
 
     if (!booking) {
@@ -556,5 +559,157 @@ export class BookingsService {
     ) {
       throw new BadRequestException('Appointment cannot be updated!');
     }
+  }
+
+  //!--> reschedule Booking DB...............................................................|
+  async rescheduleBooking(dto: RescheduleBookingDto, userId: string) {
+    const existPrevBooking = await this.bookingModel.findOne({
+      _id: dto.prevBookingId,
+      status: {
+        $in: [BookingStatus.CONFIRM, BookingStatus.PENDING],
+      },
+    });
+
+    if (!existPrevBooking) {
+      throw new ConflictException('Cannot Reschedule Booking!');
+    }
+
+    const existService = await this.serviceModel.findOne({
+      _id: dto.serviceId,
+      status: ServiceStatus.ACTIVE,
+    });
+
+    if (!existService) {
+      throw new ConflictException('Service is not active');
+    }
+
+    let serviceUserId = null;
+    let staffId = null;
+
+    if (dto.staffId) {
+      const existServiceUser = await this.serviceUserModel.findOne({
+        serviceId: existService._id.toString(),
+        staffId: dto.staffId,
+        status: ServiceUserStatus.ACTIVE,
+      });
+
+      if (!existServiceUser) {
+        throw new ConflictException('Staff not assigned to service');
+      }
+
+      serviceUserId = existServiceUser._id.toString();
+      staffId = existServiceUser.staffId;
+    }
+
+    const existSlot = await this.slotsModel.findOne({
+      _id: dto.slotId,
+    });
+
+    if (!existSlot) {
+      throw new ConflictException('Slot is not available');
+    }
+
+    const existBooking = await this.bookingSlotsModel.findOne({
+      customerId: dto.customerId,
+      bookingDate: moment(dto.bookingDate).format('YYYY-MM-DD'),
+      serviceId: existService._id.toString(),
+      status: SlotStatus.ACTIVE,
+    });
+
+    if (existBooking) {
+      throw new ConflictException('Booking already made for another slot!');
+    }
+
+    const uniqueCodeObject: UniqueCodeStructure = {
+      dataModel: this.bookingModel,
+      prefix: 'B-',
+      uniqueField: 'bookingCode',
+    };
+
+    const uniqueCode =
+      await this.uniqueCodeGenetator.create_newUniqueCode(uniqueCodeObject);
+
+    // Final booking details
+    const newBooking: Booking = {
+      bookingCode: uniqueCode.requestId,
+      customerId: dto.customerId,
+      bookingDate: moment(dto.bookingDate).format('YYYY-MM-DD'),
+      status: BookingStatus.PENDING,
+      totalPrice: 0,
+      createdBy: userId,
+      prevBookingId: existPrevBooking._id.toString(),
+      rescheduleBookingId: null,
+    };
+
+    const newData = new this.bookingModel(newBooking);
+    const response = await newData.save();
+
+    if (!response) {
+      throw new BadRequestException('Cannot create this user');
+    }
+
+    // Final booking SLOT details
+    const newBookingSlot: BookingSlots = {
+      staffId: staffId,
+      bookingId: response._id.toString(),
+      serviceId: existService._id.toString(),
+      customerId: dto.customerId,
+      serviceUserId: serviceUserId,
+      slotId: existSlot._id.toString(),
+      bookingDate: moment(dto.bookingDate).format('YYYY-MM-DD'),
+      slotFrom: existSlot.slotFrom,
+      slotTo: existSlot.slotTo,
+      servicePrice: existService.servicePrice,
+      status: SlotStatus.ACTIVE,
+    };
+
+    const newSlotData = new this.bookingSlotsModel(newBookingSlot);
+    const slotResponse = await newSlotData.save();
+
+    if (!slotResponse) {
+      throw new BadRequestException('Cannot create this user');
+    }
+
+    const sumTotalPrice = await this.bookingSlotsModel.aggregate([
+      {
+        $match: {
+          bookingId: response._id.toString(),
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalPrice: {
+            $sum: '$servicePrice',
+          },
+        },
+      },
+    ]);
+
+    const changer = await this.bookingModel.updateOne(
+      { _id: response._id.toString() },
+      { $set: { totalPrice: sumTotalPrice[0].totalPrice } },
+    );
+
+    const prevBookingchanger = await this.bookingModel.updateOne(
+      { _id: existPrevBooking._id.toString() },
+      {
+        $set: {
+          status: BookingStatus.RESCHEDULE,
+          rescheduleBookingId: response._id.toString(),
+        },
+      },
+    );
+
+    const prevBookingSlotchanger = await this.bookingSlotsModel.updateOne(
+      { bookingId: existPrevBooking._id.toString() },
+      { $set: { status: SlotStatus.DISABLE } },
+    );
+
+    return {
+      message: 'Booking Rescheduled successfully!',
+      data: response,
+      slot: slotResponse,
+    };
   }
 }

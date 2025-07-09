@@ -5,6 +5,7 @@ import { Access } from 'src/config/decorators/role.decorator';
 import { GetUser } from 'src/config/decorators/user.decorator';
 import { UserAccess } from 'src/config/enums/user.enum';
 import { FilterAvailableSlotsDto } from './dto/filter-available-slots.dto';
+import { RescheduleBookingDto } from './dto/reschedule-booking.dto';
 
 @Controller('bookings')
 export class BookingsController {
@@ -58,5 +59,15 @@ export class BookingsController {
     @GetUser() userId: string,
   ) {
     return await this.bookingService.updateBookingStatus(id, status, userId);
+  }
+
+  //!-->Reschedule booking.................................................................................|
+  @Access([UserAccess.ADMIN])
+  @Post('rechedule')
+  async rescheduleBooking(
+    @Body() dto: RescheduleBookingDto,
+    @GetUser() userId: string,
+  ) {
+    return await this.bookingService.rescheduleBooking(dto, userId);
   }
 }
