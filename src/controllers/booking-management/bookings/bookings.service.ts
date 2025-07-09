@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -34,6 +35,8 @@ import * as moment from 'moment';
 import { title } from 'process';
 import { BookingLog, BookingLogDocument } from 'src/schemas/booking-log.schema';
 import { RescheduleBookingDto } from './dto/reschedule-booking.dto';
+import { InvoiceService } from 'src/controllers/collection/invoice/invoice.service';
+import { CreateInvoiceDto } from 'src/controllers/collection/invoice/dto/create-invoice.dto';
 
 @Injectable()
 export class BookingsService {
@@ -61,6 +64,7 @@ export class BookingsService {
 
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
+    private readonly invoiceService: InvoiceService,
   ) {}
 
   //!--> Get all slots for dropdown....................................................|
@@ -265,6 +269,7 @@ export class BookingsService {
       createdBy: userId,
       prevBookingId: null,
       rescheduleBookingId: null,
+      invoiceId: null,
     };
 
     const newData = new this.bookingModel(newBooking);
@@ -444,7 +449,7 @@ export class BookingsService {
   async getBookingDetails(id: string) {
     const booking = await this.bookingModel
       .findOne({ _id: id })
-      .populate('customerId prevBookingId rescheduleBookingId')
+      .populate('customerId prevBookingId rescheduleBookingId invoiceId')
       .exec();
 
     if (!booking) {
@@ -468,7 +473,7 @@ export class BookingsService {
     const booking = await this.bookingModel.findOne({ _id: id }).exec();
 
     if (!booking) {
-      throw new BadRequestException('Appointment not found');
+      throw new NotFoundException('Appointment not found');
     }
 
     if (booking.status == status) {
@@ -486,6 +491,35 @@ export class BookingsService {
       const changer2 = await this.bookingSlotsModel.updateOne(
         { bookingId: id },
         { $set: { status: SlotStatus.DISABLE } },
+      );
+    }
+
+    if (status == BookingStatus.COMPLETE) {
+      const bookingSlots = await this.bookingSlotsModel
+        .find({ bookingId: booking._id })
+        .exec();
+
+      const invoiceDto: CreateInvoiceDto = {
+        customerId: booking.customerId as string,
+        bookingId: booking._id as string,
+        itemList: bookingSlots.map((slot: any) => {
+          return {
+            serviceId: slot?.serviceId,
+            slotId: slot?.slotId,
+            price: slot?.servicePrice,
+            discount: 0,
+          };
+        }),
+      };
+
+      const invoice = await this.invoiceService.createNewInvoice(
+        invoiceDto,
+        userId,
+      );
+
+      const invchanger = await this.bookingModel.updateOne(
+        { _id: id },
+        { $set: { invoiceId: invoice.data._id.toString() } },
       );
     }
     // Final booking log details
@@ -639,6 +673,7 @@ export class BookingsService {
       createdBy: userId,
       prevBookingId: existPrevBooking._id.toString(),
       rescheduleBookingId: null,
+      invoiceId: null,
     };
 
     const newData = new this.bookingModel(newBooking);
