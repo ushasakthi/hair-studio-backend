@@ -124,7 +124,7 @@ export class PaymentService {
           bookingCode: payment?.bookingId?.bookingCode,
           amount: sumTotalPrice?.invoiceDue,
           receivedAmount: payment?.receivedAmount,
-          invDate: moment(payment.invDate).format('YYYY-MM-DD'),
+          paymentDate: moment(payment.paymentDate).format('YYYY-MM-DD'),
           status: payment?.status,
         };
       }),
@@ -133,19 +133,22 @@ export class PaymentService {
     return payments.filter((item) => item !== null);
   }
 
-  async getPaymentDetails(id: string) {
-    const payment: any = await this.paymentModel
+  async getPaymentDetails(id: string): Promise<any> {
+    const paymentRecord = await this.paymentModel
       .findOne({ _id: id })
       .populate('customerId bookingId createdBy')
       .exec();
 
-    if (!payment) {
+    if (!paymentRecord) {
       throw new ConflictException('Payment not found');
     }
 
-    const sumTotalPrice = await this.getSumofPayments(payment?._id.toString());
+    const sumTotalPrice = await this.getSumofPayments(
+      paymentRecord?._id.toString(),
+    );
 
-    payment.invoiceDue = sumTotalPrice.invoiceDue;
+    const payment = paymentRecord.toObject() as any;
+    payment.dueAmount = sumTotalPrice?.invoiceDue;
 
     const paymentInvoices = await this.paymentInvoicesModel
       .find({ paymentId: id })
@@ -195,7 +198,7 @@ export class PaymentService {
           $set: {
             method: data.method,
             extref: data.extref,
-            receivedAmount: data.amount,
+            receivedAmount: data.receivedAmount,
           },
         },
       );
