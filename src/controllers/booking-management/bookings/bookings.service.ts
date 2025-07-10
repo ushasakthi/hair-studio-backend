@@ -36,6 +36,9 @@ import { BookingLog, BookingLogDocument } from 'src/schemas/booking-log.schema';
 import { RescheduleBookingDto } from './dto/reschedule-booking.dto';
 import { InvoiceService } from 'src/controllers/collection/invoice/invoice.service';
 import { CreateInvoiceDto } from 'src/controllers/collection/invoice/dto/create-invoice.dto';
+import { EmailService } from 'src/shared/email-sender.service';
+import { EmailTemplateService } from 'src/templates/emails.template';
+import * as cheerio from 'cheerio';
 
 @Injectable()
 export class BookingsService {
@@ -64,6 +67,8 @@ export class BookingsService {
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
     private readonly invoiceService: InvoiceService,
+    private readonly emailTemplateService: EmailTemplateService,
+    private emailSender: EmailService,
   ) {}
 
   //!--> Get all slots for dropdown....................................................|
@@ -322,6 +327,34 @@ export class BookingsService {
       { $set: { totalPrice: sumTotalPrice[0].totalPrice } },
     );
 
+    const tempString =
+      await this.emailTemplateService.notifyCustomerBookingCreation(
+        existCustomer.name,
+        existService.serviceName,
+        response.bookingCode,
+        newBookingSlot.slotFrom,
+        newBookingSlot.slotTo,
+        response.bookingDate,
+      );
+
+    const $ = cheerio.load(tempString);
+    const modifiedHtml = $.html();
+
+    const emailData: EmailStructure = {
+      receiver: existCustomer.email,
+      heading: `Your Booking Has Been Created`,
+      template: modifiedHtml,
+    };
+
+    // Request to starting the mail service
+    const mailStatus = await this.emailSender.sendEmail(emailData);
+
+    if (!mailStatus) {
+      throw new BadRequestException(
+        'Sorry, Confirmation cannot be sent to this email!',
+      );
+    }
+
     return {
       message: 'Booking created successfully!',
       data: response,
@@ -524,6 +557,77 @@ export class BookingsService {
         { $set: { invoiceId: invoice.data._id.toString() } },
       );
     }
+
+    if (status == BookingStatus.CONFIRM) {
+      const bookingSlots: any = await this.bookingSlotsModel
+        .find({ bookingId: booking._id })
+        .populate('customerId serviceId bookingId slotId staffId')
+        .exec();
+
+      const tempString =
+        await this.emailTemplateService.bookingConfirmationNotification(
+          bookingSlots[0].customerId.name,
+          bookingSlots[0].serviceId.serviceName,
+          booking.bookingCode,
+          bookingSlots[0].slotFrom,
+          bookingSlots[0].slotTo,
+          booking.bookingDate,
+        );
+
+      const $ = cheerio.load(tempString);
+      const modifiedHtml = $.html();
+
+      const emailData: EmailStructure = {
+        receiver: bookingSlots[0].customerId.email,
+        heading: `Your Booking is Confirmed - ${bookingSlots[0].serviceId.serviceName}`,
+        template: modifiedHtml,
+      };
+
+      // Request to starting the mail service
+      const mailStatus = await this.emailSender.sendEmail(emailData);
+
+      if (!mailStatus) {
+        throw new BadRequestException(
+          'Sorry, Confirmation cannot be sent to this email!',
+        );
+      }
+    }
+
+    if (status == BookingStatus.ACTIVE) {
+      const bookingSlots: any = await this.bookingSlotsModel
+        .find({ bookingId: booking._id })
+        .populate('customerId serviceId bookingId slotId staffId')
+        .exec();
+
+      const tempString =
+        await this.emailTemplateService.bookingActiveNotification(
+          bookingSlots[0].staffId.name,
+          bookingSlots[0].serviceId.serviceName,
+          bookingSlots[0].customerId.name,
+          booking.bookingCode,
+          bookingSlots[0].slotFrom,
+          bookingSlots[0].slotTo,
+        );
+
+      const $ = cheerio.load(tempString);
+      const modifiedHtml = $.html();
+
+      const emailData: EmailStructure = {
+        receiver: bookingSlots[0].customerId.email,
+        heading: `Assigned Booking is Now Active - ${bookingSlots[0].serviceId.serviceName}`,
+        template: modifiedHtml,
+      };
+
+      // Request to starting the mail service
+      const mailStatus = await this.emailSender.sendEmail(emailData);
+
+      if (!mailStatus) {
+        throw new BadRequestException(
+          'Sorry, Confirmation cannot be sent to this email!',
+        );
+      }
+    }
+
     // Final booking log details
     const newBookingLog: BookingLog = {
       bookingId: id,

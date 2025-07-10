@@ -4,25 +4,32 @@ import {
   EmailStructure,
   MultiEmailStructure,
 } from './interfaces/email.structure';
+import { TransportOptions } from 'nodemailer';
 
 @Injectable()
 export class EmailService {
   private transporter;
 
   constructor() {
-    this.transporter = nodemailer.createTransport({
+    const transporterOptions: TransportOptions = {
       host: process.env.SMTP_HOST,
-      port: process.env.SMTP_PORT,
-      auth: {
+      port: parseInt(process.env.SMTP_PORT),
+      secure: false,
+    };
+
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASSWORD) {
+      transporterOptions.auth = {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASSWORD,
-      },
-    });
+      };
+    }
+
+    this.transporter = nodemailer.createTransport(transporterOptions);
   }
 
   async sendEmail(bodyData: EmailStructure) {
     const mailOptions = {
-      from: process.env.EMAIL_USER,
+      from: process.env.EMAIL_USER || 'test@localhost',
       to: bodyData.receiver,
       subject: bodyData.heading,
       html: bodyData.template,

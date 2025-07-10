@@ -14,7 +14,7 @@ export class EmailTemplateService {
 
     <p> <b>Note:</b> For security reasons, please do not share this password with anyone. </p>
 
-    <h4>Best Regards, </br> <p>Hair Studio</p></h4>
+    <h4>Best Regards, </br> <p>Team Angel Salon</p></h4>
 </div>`;
 
     return emailBody;
@@ -34,7 +34,7 @@ export class EmailTemplateService {
 
     <p> <b>Note:</b> For security reasons, please do not share this password with anyone. </p>
 
-    <h4>Best Regards, </br> <p>Hair Studio</p></h4>
+    <h4>Best Regards, </br> <p>Team Angel Salon</p></h4>
 </div>`;
 
     return emailBody;
@@ -63,7 +63,138 @@ export class EmailTemplateService {
 
     <p>If you did not request this, please ignore this email.</p>
 
-    <p>Thanks,<br/>The Hair Studio Team</p>`;
+    <p>Thanks,<br/>Team Angel Salon</p>`;
+
+    return emailBody;
+  }
+
+  async notifyCustomerBookingCreation(
+    name: string,
+    serviceName: string,
+    bookingCode: string,
+    slotFrom: string,
+    slotTo: string,
+    bookingDate: string,
+  ) {
+    const emailBody = `
+    <h4>Hi ${name},</h4>
+
+   <p> Thank you for booking <strong>${serviceName}</strong>. Your booking has been successfully created.</p>
+     <p>
+        <strong>Booking Code:</strong> ${bookingCode}
+      </p>
+         <p>
+        <strong>Booking Date & Time:</strong> ${bookingDate} ${slotFrom} - ${slotTo}
+      </p>
+     
+    
+     <p>
+        We will notify you as soon as the booking is confirmed by the service provider.
+      </p>
+
+      <p>
+        To view or manage your booking, please log in or register on our system.
+      </p>
+
+    <a href=http://localhost:4200/account/login" style="display: inline-block;
+        padding: 12px 20px;
+        margin-top: 20px;
+        background-color: #28a745;
+        color: #ffffff !important;
+        text-decoration: none;
+        border-radius: 5px;
+        font-weight: bold;
+    ">Login/Register</a>
+
+    <p>If you have any questions, feel free to contact our support team.</p>
+
+    <p>Thanks,<br/>Team Angel Salon</p>`;
+
+    return emailBody;
+  }
+
+  async bookingConfirmationNotification(
+    name: string,
+    serviceName: string,
+    bookingCode: string,
+    slotFrom: string,
+    slotTo: string,
+    bookingDate: string,
+  ) {
+    const emailBody = `
+    <h4>Hi ${name},</h4>
+
+      <p>
+        We're happy to let you know that your booking for <strong>${serviceName}</strong> has been <strong>confirmed</strong>.
+      </p>
+     <p>
+        <strong>Booking Code:</strong> ${bookingCode}
+      </p>
+         <p>
+        <strong>Booking Date & Time:</strong> ${bookingDate} ${slotFrom} - ${slotTo}
+      </p>
+     
+    
+     <p>
+        You can view your profile and manage your bookings by logging into the system.
+      </p>
+
+    <a href=http://localhost:4200/account/login" style="display: inline-block;
+        padding: 12px 20px;
+        margin-top: 20px;
+        background-color: #28a745;
+        color: #ffffff !important;
+        text-decoration: none;
+        border-radius: 5px;
+        font-weight: bold;
+    ">Login/Register</a>
+
+    <p>If you have any questions, feel free to contact our support team.</p>
+
+    <p>Thanks,<br/>Team Angel Salon</p>`;
+
+    return emailBody;
+  }
+
+  async bookingActiveNotification(
+    name: string,
+    serviceName: string,
+    customerName: string,
+    bookingCode: string,
+    slotFrom: string,
+    slotTo: string,
+  ) {
+    const emailBody = `
+    <h4>Hi ${name},</h4>
+
+      <p>
+        A booking that has been assigned to you is now <strong>active</strong>. Please review the details below and proceed accordingly.
+      </p>
+
+      <div>
+        <p style="margin: 6px 0;"><strong>Service:</strong> ${serviceName}</p>
+        <p style="margin: 6px 0;"><strong>Customer:</strong> ${customerName}</p>
+        <p style="margin: 6px 0;"><strong>Booking Code:</strong> ${bookingCode}</p>
+        <p style="margin: 6px 0;"><strong>Scheduled Time:</strong> ${slotFrom} - ${slotTo}</p>
+      </div>
+
+     <p>
+        You can view this booking by logging into the system.
+      </p>
+
+    <a href=http://localhost:4200/account/login" style="display: inline-block;
+        padding: 12px 20px;
+        margin-top: 20px;
+        background-color: #28a745;
+        color: #ffffff !important;
+        text-decoration: none;
+        border-radius: 5px;
+        font-weight: bold;
+    ">   Go to Staff Dashboard</a>
+
+    <p>This is an automated message. Please do not reply directly.</p>
+
+    <p>Thanks,<br/>Team Angel Salon</p>`;
 
     return emailBody;
   }

@@ -134,7 +134,7 @@ export class UserService {
   async getAllUsersForDropdown(userType: string, userId: string): Promise<any> {
     const loggedUser = await this.userModel.findOne({ _id: userId }).exec();
 
-    const selectedUserFields = { _id: 1, name: 1, userCode: 1 };
+    const selectedUserFields = { _id: 1, name: 1, userCode: 1, status: 1 };
     let users = await this.getAllUsersbyType(userType, selectedUserFields);
 
     if (userType == loggedUser.userType) {
@@ -148,7 +148,7 @@ export class UserService {
     };
 
     return await this.dropdownConverterService.reStructure(
-      users.filter((item) => (item.status = true)),
+      users.filter((item) => item.status == true),
       definition,
     );
   }
