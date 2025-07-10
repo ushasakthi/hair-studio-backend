@@ -11,6 +11,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { HealthModule } from './config/health/health.module';
 import { BookingManagementModule } from './controllers/booking-management/booking-management.module';
 import { CollectionModule } from './controllers/collection/collection.module';
+import { DashboardModule } from './controllers/dashboard/dashboard.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { CollectionModule } from './controllers/collection/collection.module';
     AuthModule,
     HealthModule,
     CollectionModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [
