@@ -71,4 +71,14 @@ export class BookingsController {
   ) {
     return await this.bookingService.rescheduleBooking(dto, userId);
   }
+
+  @Get(':id/customer-bookings')
+  async customerBookings(@Param('id') id: string) {
+    return await this.bookingService.customerBookings(id);
+  }
+
+  @Get(':id/staff-bookings')
+  async staffBookings(@Param('id') id: string) {
+    return await this.bookingService.staffBookings(id);
+  }
 }

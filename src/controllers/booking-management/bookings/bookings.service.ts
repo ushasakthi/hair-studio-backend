@@ -762,4 +762,58 @@ export class BookingsService {
       slot: slotResponse,
     };
   }
+
+  async customerBookings(id: string) {
+    const bookingSlots = await this.bookingSlotsModel
+      .find({ customerId: id })
+      .populate('customerId serviceId bookingId slotId staffId')
+      .exec();
+
+    // Now build the final array
+    const formattedReport = await Promise.all(
+      bookingSlots.map(async (slots: any) => {
+        return {
+          id: slots?.bookingId?._id,
+          bookingCode: slots?.bookingId?.bookingCode,
+          customerId: slots?.customerId?._id,
+          customerName: slots?.customerId?.name,
+          serviceName: slots?.serviceId?.serviceName,
+          staffName: slots?.staffId?.name,
+          slotFrom: slots?.slotFrom,
+          slotTo: slots?.slotTo,
+          bookingDate: moment(slots.bookingDate).format('YYYY-MM-DD'),
+          status: slots?.bookingId?.status,
+        };
+      }),
+    );
+
+    return formattedReport.filter((item) => item !== null);
+  }
+
+  async staffBookings(id: string) {
+    const bookingSlots = await this.bookingSlotsModel
+      .find({ staffId: id })
+      .populate('customerId serviceId bookingId slotId staffId')
+      .exec();
+
+    // Now build the final array
+    const formattedReport = await Promise.all(
+      bookingSlots.map(async (slots: any) => {
+        return {
+          id: slots?.bookingId?._id,
+          bookingCode: slots?.bookingId?.bookingCode,
+          customerId: slots?.customerId?._id,
+          customerName: slots?.customerId?.name,
+          serviceName: slots?.serviceId?.serviceName,
+          staffName: slots?.staffId?.name,
+          slotFrom: slots?.slotFrom,
+          slotTo: slots?.slotTo,
+          bookingDate: moment(slots.bookingDate).format('YYYY-MM-DD'),
+          status: slots?.bookingId?.status,
+        };
+      }),
+    );
+
+    return formattedReport.filter((item) => item !== null);
+  }
 }

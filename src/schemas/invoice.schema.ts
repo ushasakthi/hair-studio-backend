@@ -39,7 +39,7 @@ export class Invoice {
   @Prop({ type: String, ref: 'User' })
   createdBy: UserDocument['_id'];
 
-  @Prop({ type: String, ref: 'Payment', required: true })
+  @Prop({ type: String, ref: 'Payment' })
   paymentId: PaymentDocument['_id'];
 }
 
