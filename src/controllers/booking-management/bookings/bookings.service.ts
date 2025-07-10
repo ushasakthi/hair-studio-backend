@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -270,6 +269,7 @@ export class BookingsService {
       prevBookingId: null,
       rescheduleBookingId: null,
       invoiceId: null,
+      paymentId: null,
     };
 
     const newData = new this.bookingModel(newBooking);
@@ -449,7 +449,9 @@ export class BookingsService {
   async getBookingDetails(id: string) {
     const booking = await this.bookingModel
       .findOne({ _id: id })
-      .populate('customerId prevBookingId rescheduleBookingId invoiceId')
+      .populate(
+        'customerId prevBookingId rescheduleBookingId invoiceId paymentId',
+      )
       .exec();
 
     if (!booking) {
@@ -473,7 +475,7 @@ export class BookingsService {
     const booking = await this.bookingModel.findOne({ _id: id }).exec();
 
     if (!booking) {
-      throw new NotFoundException('Appointment not found');
+      throw new BadRequestException('Appointment not found');
     }
 
     if (booking.status == status) {
@@ -674,6 +676,7 @@ export class BookingsService {
       prevBookingId: existPrevBooking._id.toString(),
       rescheduleBookingId: null,
       invoiceId: null,
+      paymentId: null,
     };
 
     const newData = new this.bookingModel(newBooking);

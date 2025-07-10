@@ -17,6 +17,9 @@ import { UniqueCodeStructure } from 'src/shared/interfaces/unique-code.structure
 import * as moment from 'moment';
 import { InvoiceStatus } from 'src/config/enums/invoice.enum';
 import { UserType } from 'src/config/enums/user.enum';
+import { PaymentService } from '../payment/payment.service';
+import { CreatePaymentDto } from '../payment/dto/create-payment.dto';
+import { Booking, BookingDocument } from 'src/schemas/booking.schema';
 
 @Injectable()
 export class InvoiceService {
@@ -27,11 +30,15 @@ export class InvoiceService {
     @InjectModel(InvoiceItems.name)
     private readonly invoiceItemsModel: Model<InvoiceItemsDocument>,
 
+    @InjectModel(Booking.name)
+    private readonly bookingModel: Model<BookingDocument>,
+
+    private readonly paymentService: PaymentService,
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
   ) {}
 
-  //!--> add new service to DB...............................................................|
+  //!--> add new invoice to DB...............................................................|
   async createNewInvoice(dto: CreateInvoiceDto, userId: string) {
     let { itemList, ...headerValues } = dto;
 
@@ -56,6 +63,7 @@ export class InvoiceService {
       paidAmount: 0,
       status: InvoiceStatus.CONFIRM,
       createdBy: userId,
+      paymentId: null,
     };
 
     const newData = new this.invoiceModel(newInvoice);
@@ -126,8 +134,6 @@ export class InvoiceService {
     if (userType == UserType.CUSTOMER) {
       const cusFilter = { customerId: userId };
       filter = { ...filter, ...cusFilter };
-
-      console.log(filter);
     }
     const allRecords = await this.invoiceModel
       .find(filter)
@@ -156,7 +162,7 @@ export class InvoiceService {
   async getInvoiceDetails(id: string) {
     const invoice = await this.invoiceModel
       .findOne({ _id: id })
-      .populate('customerId bookingId createdBy')
+      .populate('customerId bookingId createdBy paymentId')
       .exec();
 
     if (!invoice) {
@@ -169,5 +175,87 @@ export class InvoiceService {
       .exec();
 
     return { invoice, invoiceItems };
+  }
+
+  async updateInvoiceStatus(id: string, status: string, userId: string) {
+    const invoice = await this.invoiceModel.findOne({ _id: id }).exec();
+    if (!invoice) {
+      throw new BadRequestException('Invoice not found');
+    }
+
+    if (invoice.status == status) {
+      throw new BadRequestException('Invoice is already updated!');
+    }
+
+    this.dependencyStatusError(status, invoice.status);
+
+    const changer = await this.invoiceModel.updateOne(
+      { _id: id },
+      { $set: { status: status } },
+    );
+
+    if (status == InvoiceStatus.FINALIZED) {
+      const invoiceItems = await this.invoiceItemsModel
+        .find({ invoiceId: invoice._id })
+        .exec();
+
+      const paymentDto: CreatePaymentDto = {
+        customerId: invoice.customerId as string,
+        bookingId: invoice.bookingId as string,
+        invoiceList: invoiceItems.map((inv: any) => {
+          return {
+            invoiceId: inv?.invoiceId,
+            invoiceItemId: inv?._id.toString(),
+            serviceId: inv?.serviceId,
+            slotId: inv?.slotId,
+            invoiceDue: inv?.finalPrice,
+          };
+        }),
+      };
+
+      const payment = await this.paymentService.createNewPayment(
+        paymentDto,
+        userId,
+      );
+
+      const paymentchanger = await this.invoiceModel.updateOne(
+        { _id: id },
+        { $set: { paymentId: payment.data._id.toString() } },
+      );
+
+      const bookingchanger = await this.bookingModel.updateOne(
+        { _id: id },
+        { $set: { paymentId: payment.data._id.toString() } },
+      );
+    }
+
+    // // Final invoice log details
+    // const newInvoiceLog: InvoiceLog = {
+    //   invoiceId: id,
+    //   fromStatus: invoice.status,
+    //   toStatus: status,
+    //   remarks: `Invoice ${invoice.invCode} has updated to ${status} status On ${moment(new Date()).format('YYYY-MM-DD')}`,
+    //   createdBy: userId,
+    // };
+
+    // const newData = new this.invoiceLogModel(newInvoiceLog);
+    // const response = await newData.save();
+
+    return {
+      message: 'Invoice status updated successfully!',
+    };
+  }
+
+  dependencyStatusError(status: string, invoice_status: any) {
+    if (
+      status == InvoiceStatus.FINALIZED &&
+      [
+        InvoiceStatus.CANCEL,
+        InvoiceStatus.FINALIZED,
+        InvoiceStatus.PENDING,
+      ].includes(invoice_status)
+    ) {
+      throw new BadRequestException('Invoice cannot be updated!');
+    }
   }
 }

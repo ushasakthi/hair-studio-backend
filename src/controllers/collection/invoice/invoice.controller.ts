@@ -1,4 +1,4 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
 import { Access } from 'src/config/decorators/role.decorator';
 import { UserAccess } from 'src/config/enums/user.enum';
 import { InvoiceService } from './invoice.service';
@@ -21,5 +21,19 @@ export class InvoiceController {
   @Get(':id/details')
   async getInvoice(@Param('id') id: string) {
     return await this.invoiceService.getInvoiceDetails(id);
+  }
+
+  @Post(':id/invoice-status')
+  async updateInvoiceStatus(
+    @Param('id') id: string,
+    @GetUser() userId: string,
+    @Body() data: any,
+  ) {
+    console.log('hii');
+    return await this.invoiceService.updateInvoiceStatus(
+      id,
+      data.status,
+      userId,
+    );
   }
 }

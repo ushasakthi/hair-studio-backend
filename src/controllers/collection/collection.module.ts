@@ -13,12 +13,21 @@ import {
   InvoiceItemsSchema,
 } from 'src/schemas/invoice-items.schema';
 import { MongooseModule } from '@nestjs/mongoose';
+import {
+  PaymentInvoices,
+  PaymentInvoicesSchema,
+} from 'src/schemas/payment-invoices.schema';
+import { Payment, PaymentSchema } from 'src/schemas/payment.schema';
+import { Booking, BookingSchema } from 'src/schemas/booking.schema';
 
 @Module({
   imports: [
     MongooseModule.forFeature([
       { name: Invoice.name, schema: InvoiceSchema },
       { name: InvoiceItems.name, schema: InvoiceItemsSchema },
+      { name: Payment.name, schema: PaymentSchema },
+      { name: PaymentInvoices.name, schema: PaymentInvoicesSchema },
+      { name: Booking.name, schema: BookingSchema },
     ]),
   ],
   controllers: [InvoiceController, PaymentController],

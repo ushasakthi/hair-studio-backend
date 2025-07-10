@@ -3,6 +3,7 @@ import { Document } from 'mongoose';
 import { UserDocument } from './user.schema';
 import { BookingDocument } from './booking.schema';
 import { InvoiceStatus } from 'src/config/enums/invoice.enum';
+import { PaymentDocument } from './payment.schema';
 
 export type InvoiceDocument = Invoice & Document;
 
@@ -37,6 +38,9 @@ export class Invoice {
 
   @Prop({ type: String, ref: 'User' })
   createdBy: UserDocument['_id'];
+
+  @Prop({ type: String, ref: 'Payment', required: true })
+  paymentId: PaymentDocument['_id'];
 }
 
 export const InvoiceSchema = SchemaFactory.createForClass(Invoice);
