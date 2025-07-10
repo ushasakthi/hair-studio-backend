@@ -197,4 +197,71 @@ export class ReportsService {
 
     return { result };
   }
+
+  async bookingSummaryReport(filters: any) {
+    let reportFilter: any = {};
+
+    if (filters.startDate && filters.endDate) {
+      reportFilter.bookingDate = {
+        $gte: moment(filters.startDate).startOf('day').format('YYYY-MM-DD'),
+        $lte: moment(filters.endDate).endOf('day').format('YYYY-MM-DD'),
+      };
+    }
+    const bookingSlots = await this.bookingSlotsModel
+      .find(reportFilter)
+      .populate('customerId serviceId bookingId slotId staffId')
+      .exec();
+
+    // Now build the final array
+    const formattedReport = await Promise.all(
+      bookingSlots.map(async (slots: any) => {
+        return {
+          id: slots?.bookingId?._id,
+          bookingCode: slots?.bookingId?.bookingCode,
+          customerId: slots?.customerId?._id,
+          customerName: slots?.customerId?.name,
+          serviceName: slots?.serviceId?.serviceName,
+          staffName: slots?.staffId?.name,
+          slotFrom: slots?.slotFrom,
+          slotTo: slots?.slotTo,
+          bookingDate: moment(slots.bookingDate).format('YYYY-MM-DD'),
+          status: slots?.bookingId?.status,
+        };
+      }),
+    );
+
+    return {
+      formattedReport: formattedReport.filter((item) => item !== null),
+    };
+  }
+
+  async bookingSummayGraph(filters: any) {
+    const aggregationPipeline = [
+      {
+        $match: {
+          bookingDate: {
+            $gte: moment(filters.startDate).startOf('day').format('YYYY-MM-DD'),
+            $lte: moment(filters.endDate).endOf('day').format('YYYY-MM-DD'),
+          },
+        },
+      },
+      {
+        $group: {
+          _id: '$status',
+          count: { $sum: 1 },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          status: '$_id',
+          count: 1,
+        },
+      },
+    ];
+
+    const result = await this.bookingModel.aggregate(aggregationPipeline);
+
+    return { result };
+  }
 }

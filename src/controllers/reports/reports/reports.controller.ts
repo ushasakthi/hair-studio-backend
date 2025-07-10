@@ -15,4 +15,14 @@ export class ReportsController {
   async paymentCollectionGraph(@Body() filters: any) {
     return this.reportsService.paymentCollectionGraph(filters);
   }
+
+  @Post('booking-summary')
+  async bookingSummaryReport(@Body() filters: any) {
+    return this.reportsService.bookingSummaryReport(filters);
+  }
+
+  @Post('booking-summary-graph')
+  async bookingSummayGraph(@Body() filters: any) {
+    return this.reportsService.bookingSummayGraph(filters);
+  }
 }
