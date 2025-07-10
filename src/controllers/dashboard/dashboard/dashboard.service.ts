@@ -151,6 +151,21 @@ export class DashboardService {
   }
 
   async getStaffBookingGraph(userId: string) {
+    const loggedUser = await this.userModel.findOne({ _id: userId }).exec();
+
+    let customerFilter = {};
+    let staffFilter = {};
+
+    if (loggedUser.userType == UserType.CUSTOMER) {
+      const cusFilter = { customerId: userId };
+      customerFilter = { ...customerFilter, ...cusFilter };
+    }
+
+    if (loggedUser.userType == UserType.HAIR_DRESSER) {
+      const staffIdFilter = { staffId: userId };
+      staffFilter = { ...staffFilter, ...staffIdFilter };
+    }
+
     const weekDays = [];
     const weekBookings = [];
 
@@ -190,11 +205,12 @@ export class DashboardService {
                 BookingStatus.COMPLETE,
               ],
             },
+            ...customerFilter,
           },
         },
         {
           $facet: {
-            details: [{ $match: { staffId: userId } }],
+            details: [{ $match: { ...staffFilter } }],
             bookingCount: [
               {
                 $group: {

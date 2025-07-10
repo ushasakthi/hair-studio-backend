@@ -343,7 +343,7 @@ export class BookingsService {
         },
       })
       .populate('serviceId staffId bookingId')
-      .sort({ slotFrom: -1 })
+      .sort({ slotId: 1 })
       .exec();
 
     // Now build the final array
@@ -392,7 +392,7 @@ export class BookingsService {
         bookingDate: date,
       })
       .populate('serviceId staffId bookingId customerId')
-      .sort({ slotFrom: -1 })
+      .sort({ slotId: 1 })
       .exec();
 
     // Now build the final array

@@ -12,6 +12,7 @@ import { HealthModule } from './config/health/health.module';
 import { BookingManagementModule } from './controllers/booking-management/booking-management.module';
 import { CollectionModule } from './controllers/collection/collection.module';
 import { DashboardModule } from './controllers/dashboard/dashboard.module';
+import { ReportsModule } from './controllers/reports/reports.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { DashboardModule } from './controllers/dashboard/dashboard.module';
     HealthModule,
     CollectionModule,
     DashboardModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [
