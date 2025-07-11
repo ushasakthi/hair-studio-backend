@@ -96,7 +96,7 @@ export class EmailTemplateService {
         To view or manage your booking, please log in or register on our system.
       </p>
 
-    <a href=http://localhost:4200/account/login" style="display: inline-block;
+    <a href=http://localhost:4200/account/login style="display: inline-block;
         padding: 12px 20px;
         margin-top: 20px;
         background-color: #28a745;
@@ -139,7 +139,7 @@ export class EmailTemplateService {
         You can view your profile and manage your bookings by logging into the system.
       </p>
 
-    <a href=http://localhost:4200/account/login" style="display: inline-block;
+    <a href=http://localhost:4200/account/login style="display: inline-block;
         padding: 12px 20px;
         margin-top: 20px;
         background-color: #28a745;
@@ -182,7 +182,7 @@ export class EmailTemplateService {
         You can view this booking by logging into the system.
       </p>
 
-    <a href=http://localhost:4200/account/login" style="display: inline-block;
+    <a href=http://localhost:4200/account/login style="display: inline-block;
         padding: 12px 20px;
         margin-top: 20px;
         background-color: #28a745;
@@ -193,6 +193,48 @@ export class EmailTemplateService {
     ">   Go to Staff Dashboard</a>
 
     <p>This is an automated message. Please do not reply directly.</p>
+
+    <p>Thanks,<br/>Team Angel Salon</p>`;
+
+    return emailBody;
+  }
+
+  async resheduledBooking(
+    name: string,
+    serviceName: string,
+    bookingCode: string,
+    slotFrom: string,
+    slotTo: string,
+    bookingDate: string,
+  ) {
+    const emailBody = `
+    <h4>Hi ${name},</h4>
+
+      <p>
+        We would like to inform you that your booking for <strong>${serviceName}</strong> has been <strong>rescheduled</strong>.
+      </p>
+       <div>
+        <p style="margin: 6px 0;"><strong>Service:</strong> ${serviceName}</p>
+        <p style="margin: 6px 0;"><strong>Booking Code:</strong> ${bookingCode}</p>
+        <p style="margin: 6px 0;"><strong>Scheduled Time:</strong> ${slotFrom} - ${slotTo}</p>
+      </div>
+     
+    
+     <p>
+        We apologize for any inconvenience and appreciate your understanding. You can view or manage your booking by logging into your profile.
+      </p>
+
+    <a href=http://localhost:4200/account/login style="display: inline-block;
+        padding: 12px 20px;
+        margin-top: 20px;
+        background-color: #28a745;
+        color: #ffffff !important;
+        text-decoration: none;
+        border-radius: 5px;
+        font-weight: bold;
+    ">Login to View Booking</a>
+
+    <p>If you have any questions, feel free to contact our support team.</p>
 
     <p>Thanks,<br/>Team Angel Salon</p>`;
 

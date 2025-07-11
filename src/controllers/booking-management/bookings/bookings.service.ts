@@ -703,12 +703,14 @@ export class BookingsService {
 
   //!--> reschedule Booking DB...............................................................|
   async rescheduleBooking(dto: RescheduleBookingDto, userId: string) {
-    const existPrevBooking = await this.bookingModel.findOne({
-      _id: dto.prevBookingId,
-      status: {
-        $in: [BookingStatus.CONFIRM, BookingStatus.PENDING],
-      },
-    });
+    const existPrevBooking: any = await this.bookingModel
+      .findOne({
+        _id: dto.prevBookingId,
+        status: {
+          $in: [BookingStatus.CONFIRM, BookingStatus.PENDING],
+        },
+      })
+      .populate('customerId');
 
     if (!existPrevBooking) {
       throw new ConflictException('Cannot Reschedule Booking!');
@@ -859,6 +861,33 @@ export class BookingsService {
 
     const newLogData = new this.bookingLogModel(newBookingLog);
     const logResponse = await newLogData.save();
+
+    const tempString = await this.emailTemplateService.resheduledBooking(
+      existPrevBooking.customerId.name,
+      existService.serviceName,
+      response.bookingCode,
+      newBookingSlot.slotFrom,
+      newBookingSlot.slotTo,
+      response.bookingDate,
+    );
+
+    const $ = cheerio.load(tempString);
+    const modifiedHtml = $.html();
+
+    const emailData: EmailStructure = {
+      receiver: existPrevBooking.customerId.email,
+      heading: `Your Booking Has Been Rescheduled`,
+      template: modifiedHtml,
+    };
+
+    // Request to starting the mail service
+    const mailStatus = await this.emailSender.sendEmail(emailData);
+
+    if (!mailStatus) {
+      throw new BadRequestException(
+        'Sorry, Confirmation cannot be sent to this email!',
+      );
+    }
 
     return {
       message: 'Booking Rescheduled successfully!',

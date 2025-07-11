@@ -122,7 +122,10 @@ export class ServicesService {
       status: 1,
     };
 
-    const services = await this.serviceModel.find(selectedServiceFields).exec();
+    const services = await this.serviceModel
+      .find()
+      .select('_id serviceCode serviceName status')
+      .exec();
 
     return services.filter((item: any) => item.status == ServiceStatus.ACTIVE);
   }
