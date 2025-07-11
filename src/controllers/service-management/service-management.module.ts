@@ -17,6 +17,7 @@ import { UserService } from '../user-management/user/user.service';
 import { EmailService } from 'src/shared/email-sender.service';
 import { EmailTemplateService } from 'src/templates/emails.template';
 import { UserRole, UserRoleSchema } from 'src/schemas/user-role.schema';
+import { PaginationService } from 'src/shared/table-pagination.service';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { UserRole, UserRoleSchema } from 'src/schemas/user-role.schema';
     DropdownConverterService,
     EmailTemplateService,
     EmailService,
+    PaginationService,
   ],
   exports: [ServicesService],
 })

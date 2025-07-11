@@ -6,6 +6,8 @@ import { UserAccess, UserType } from 'src/config/enums/user.enum';
 import { CreateUserDto } from './dto/create-user.dto';
 import { GetUserDto } from './dto/get-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { PaginationFilter } from 'src/config/decorators/pagination.decorator';
+import { PaginationSearchParams } from 'src/shared/interfaces/filter.structure';
 
 @Controller('user')
 export class UserController {
@@ -26,6 +28,30 @@ export class UserController {
       password: 0,
     };
     return await this.userService.getAllUsersbyType(
+      userType,
+      selectedUserFields,
+    );
+  }
+
+  //!--> Get all users...................................................................|
+  @Access([UserAccess.ADMIN])
+  @Post(':userType/all-pagination')
+  async getPaginationUsersbyType(
+    @PaginationFilter() pagination: PaginationSearchParams,
+    @Param('userType') userType: string,
+    @Body() filter: any,
+  ) {
+    const selectedUserFields = {
+      password: 0,
+    };
+
+    const filterOptions = {
+      filter: filter,
+      paginationData: pagination.paginationData,
+    };
+
+    return await this.userService.getPaginationUsersbyType(
+      filterOptions,
       userType,
       selectedUserFields,
     );
@@ -75,8 +101,9 @@ export class UserController {
 
   //!--> Get all users roles...................................................................|
   @Access([UserAccess.ADMIN])
-  @Get('user-roles/selection')
+  @Get('user-roles/select')
   async getAllUserRolesDropdown() {
+    console.log('hii');
     return await this.userService.getUserRolesDrops();
   }
 

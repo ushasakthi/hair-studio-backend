@@ -20,6 +20,8 @@ import { UserType } from 'src/config/enums/user.enum';
 import { PaymentService } from '../payment/payment.service';
 import { CreatePaymentDto } from '../payment/dto/create-payment.dto';
 import { Booking, BookingDocument } from 'src/schemas/booking.schema';
+import { PaginationService } from 'src/shared/table-pagination.service';
+import { PaginationStructure } from 'src/shared/interfaces/filter.structure';
 
 @Injectable()
 export class InvoiceService {
@@ -36,6 +38,7 @@ export class InvoiceService {
     private readonly paymentService: PaymentService,
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
+    private readonly paginationService: PaginationService,
   ) {}
 
   //!--> add new invoice to DB...............................................................|
@@ -128,8 +131,19 @@ export class InvoiceService {
     return { message: 'Invoice created successfully!', data: response };
   }
 
-  async getAllInvoices(userType: string, userId: string) {
-    let filter = {};
+  async getAllInvoices(filterOptions: any, userType: string, userId: string) {
+    let { filter, paginationData } = filterOptions;
+
+    let searchValue = filter.search;
+    delete filter.search;
+
+    let searchedFields = ['invCode', 'invDate'];
+
+    if (searchValue) {
+      filter['$or'] = searchedFields.map((field) => ({
+        [field]: { $regex: searchValue, $options: 'i' },
+      }));
+    }
 
     if (userType == UserType.CUSTOMER) {
       const cusFilter = { customerId: userId };
@@ -139,6 +153,8 @@ export class InvoiceService {
       .find(filter)
       .populate('customerId bookingId createdBy')
       .sort({ invCode: -1 })
+      .skip(paginationData.offset)
+      .limit(paginationData.limit)
       .exec();
 
     // Now build the final array
@@ -156,7 +172,15 @@ export class InvoiceService {
       };
     });
 
-    return invoices.filter((item) => item !== null);
+    const tableViewer: PaginationStructure = {
+      data: invoices.filter((item) => item !== null),
+      model: this.invoiceModel,
+      query: filter,
+      currentPage: paginationData.page,
+      dataLimit: paginationData.limit,
+    };
+
+    return await this.paginationService.render(tableViewer);
   }
 
   async getInvoiceDetails(id: string) {

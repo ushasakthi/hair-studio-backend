@@ -19,6 +19,7 @@ import {
 } from 'src/schemas/payment-invoices.schema';
 import { Payment, PaymentSchema } from 'src/schemas/payment.schema';
 import { Booking, BookingSchema } from 'src/schemas/booking.schema';
+import { PaginationService } from 'src/shared/table-pagination.service';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { Booking, BookingSchema } from 'src/schemas/booking.schema';
     DropdownConverterService,
     EmailTemplateService,
     EmailService,
+    PaginationService,
   ],
 
   exports: [InvoiceService],

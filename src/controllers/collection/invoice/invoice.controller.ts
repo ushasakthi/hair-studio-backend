@@ -3,6 +3,8 @@ import { Access } from 'src/config/decorators/role.decorator';
 import { UserAccess } from 'src/config/enums/user.enum';
 import { InvoiceService } from './invoice.service';
 import { GetUser } from 'src/config/decorators/user.decorator';
+import { PaginationFilter } from 'src/config/decorators/pagination.decorator';
+import { PaginationSearchParams } from 'src/shared/interfaces/filter.structure';
 
 @Controller('invoice')
 export class InvoiceController {
@@ -10,12 +12,23 @@ export class InvoiceController {
 
   //!--> Get all invoices...................................................................|
   @Access([UserAccess.ADMIN, UserAccess.CUSTOMER])
-  @Get(':userType')
+  @Post(':userType')
   async getAllInvoices(
+    @PaginationFilter() pagination: PaginationSearchParams,
     @Param('userType') userType: string,
     @GetUser() userId: string,
+    @Body() filter: any,
   ) {
-    return await this.invoiceService.getAllInvoices(userType, userId);
+    const filterOptions = {
+      filter: filter,
+      paginationData: pagination.paginationData,
+    };
+
+    return await this.invoiceService.getAllInvoices(
+      filterOptions,
+      userType,
+      userId,
+    );
   }
 
   @Get(':id/details')
@@ -29,7 +42,6 @@ export class InvoiceController {
     @GetUser() userId: string,
     @Body() data: any,
   ) {
-    console.log('hii');
     return await this.invoiceService.updateInvoiceStatus(
       id,
       data.status,

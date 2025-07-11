@@ -15,6 +15,7 @@ import {
   RolePermissions,
   RolePermissionsSchema,
 } from 'src/schemas/role-permissions.schema';
+import { PaginationService } from 'src/shared/table-pagination.service';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import {
     EmailTemplateService,
     EmailService,
     PermissionService,
+    PaginationService,
   ],
   exports: [UserService],
 })

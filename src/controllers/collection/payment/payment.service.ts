@@ -17,6 +17,8 @@ import { UniqueCodeStructure } from 'src/shared/interfaces/unique-code.structure
 import * as moment from 'moment';
 import { PaymentStatus } from 'src/config/enums/payment.enum';
 import { UserType } from 'src/config/enums/user.enum';
+import { PaginationStructure } from 'src/shared/interfaces/filter.structure';
+import { PaginationService } from 'src/shared/table-pagination.service';
 
 @Injectable()
 export class PaymentService {
@@ -29,6 +31,7 @@ export class PaymentService {
 
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
+    private readonly paginationService: PaginationService,
   ) {}
 
   //!--> add new payment to DB...............................................................|
@@ -95,8 +98,19 @@ export class PaymentService {
     return { message: 'Payment created successfully!', data: response };
   }
 
-  async getAllPayments(userType: string, userId: string) {
-    let filter = {};
+  async getAllPayments(filterOptions: any, userType: string, userId: string) {
+    let { filter, paginationData } = filterOptions;
+
+    let searchValue = filter.search;
+    delete filter.search;
+
+    let searchedFields = ['txnCode', 'paymentDate'];
+
+    if (searchValue) {
+      filter['$or'] = searchedFields.map((field) => ({
+        [field]: { $regex: searchValue, $options: 'i' },
+      }));
+    }
 
     if (userType == UserType.CUSTOMER) {
       const cusFilter = { customerId: userId };
@@ -106,6 +120,8 @@ export class PaymentService {
       .find(filter)
       .populate('customerId bookingId createdBy')
       .sort({ txnCode: -1 })
+      .skip(paginationData.offset)
+      .limit(paginationData.limit)
       .exec();
 
     // Now build the final array
@@ -130,7 +146,15 @@ export class PaymentService {
       }),
     );
 
-    return payments.filter((item) => item !== null);
+    const tableViewer: PaginationStructure = {
+      data: payments.filter((item) => item !== null),
+      model: this.paymentModel,
+      query: filter,
+      currentPage: paginationData.page,
+      dataLimit: paginationData.limit,
+    };
+
+    return await this.paginationService.render(tableViewer);
   }
 
   async getPaymentDetails(id: string): Promise<any> {

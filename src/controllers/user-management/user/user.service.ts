@@ -25,6 +25,8 @@ import { EmailStructure } from 'src/shared/interfaces/email.structure';
 import { UserRole, UserRoleDocument } from 'src/schemas/user-role.schema';
 import { UserPrefix } from 'src/config/enums/user.enum';
 import { GetRoleDto } from './dto/get-role-dto';
+import { PaginationStructure } from 'src/shared/interfaces/filter.structure';
+import { PaginationService } from 'src/shared/table-pagination.service';
 
 @Injectable()
 export class UserService {
@@ -38,6 +40,7 @@ export class UserService {
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
     private readonly emailTemplateService: EmailTemplateService,
+    private readonly paginationService: PaginationService,
     private emailSender: EmailService,
   ) {}
 
@@ -128,6 +131,53 @@ export class UserService {
     return plainToInstance(GetUserDto, users, {
       excludeExtraneousValues: true,
     });
+  }
+
+  async getPaginationUsersbyType(
+    filterOptions: any,
+    userType: string,
+    selectedFields: any,
+  ) {
+    let { filter, paginationData } = filterOptions;
+
+    let searchValue = filter.search;
+    delete filter.search;
+
+    let searchedFields = ['userCode', 'name', 'email', 'mobile'];
+
+    if (searchValue) {
+      filter['$or'] = searchedFields.map((field) => ({
+        [field]: { $regex: searchValue, $options: 'i' },
+      }));
+    }
+
+    filter.userType = { $in: userType };
+
+    const users = await this.userModel
+      .find(filter)
+      .select(selectedFields)
+      .populate({
+        path: 'roleId',
+        select: '_id roleName', // Include only _id and roleName
+      })
+      .skip(paginationData.offset)
+      .limit(paginationData.limit);
+
+    // return plainToInstance(GetUserDto, users, {
+    //   excludeExtraneousValues: true,
+    // });
+
+    const tableViewer: PaginationStructure = {
+      data: plainToInstance(GetUserDto, users, {
+        excludeExtraneousValues: true,
+      }),
+      model: this.userModel,
+      query: filter,
+      currentPage: paginationData.page,
+      dataLimit: paginationData.limit,
+    };
+
+    return await this.paginationService.render(tableViewer);
   }
 
   //!--> Get all users for dropdown....................................................|

@@ -24,6 +24,8 @@ import {
   ServiceUsers,
   ServiceUsersDocument,
 } from 'src/schemas/service-users.schema';
+import { PaginationStructure } from 'src/shared/interfaces/filter.structure';
+import { PaginationService } from 'src/shared/table-pagination.service';
 
 @Injectable()
 export class ServicesService {
@@ -36,6 +38,7 @@ export class ServicesService {
 
     private readonly dropdownConverterService: DropdownConverterService,
     private readonly uniqueCodeGenetator: UniqueCodeGenerator,
+    private readonly paginationService: PaginationService,
   ) {}
 
   //!--> add new service to DB...............................................................|
@@ -77,23 +80,49 @@ export class ServicesService {
   }
 
   //!--> add all service from DB...............................................................|
-  async getAllServices(selectedFields: any): Promise<GetServiceDto[]> {
-    const services = await this.serviceModel.find({}, selectedFields).exec();
+  async getAllServices(filterOptions: any, selectedFields: any) {
+    let { filter, paginationData } = filterOptions;
 
-    return plainToInstance(GetServiceDto, services, {
-      excludeExtraneousValues: true,
-    });
+    let searchValue = filter.search;
+    delete filter.search;
+
+    let searchedFields = ['serviceName'];
+
+    if (searchValue) {
+      filter['$or'] = searchedFields.map((field) => ({
+        [field]: { $regex: searchValue, $options: 'i' },
+      }));
+    }
+
+    const services = await this.serviceModel
+      .find(filter, selectedFields)
+      .skip(paginationData.offset)
+      .limit(paginationData.limit)
+      .exec();
+
+    const tableViewer: PaginationStructure = {
+      data: plainToInstance(GetServiceDto, services, {
+        excludeExtraneousValues: true,
+      }),
+      model: this.serviceModel,
+      query: filter,
+      currentPage: paginationData.page,
+      dataLimit: paginationData.limit,
+    };
+
+    return await this.paginationService.render(tableViewer);
   }
 
   //!--> add all active service from DB...............................................................|
-  async getAllActiveServices(): Promise<GetServiceDto[]> {
+  async getAllActiveServices() {
     const selectedServiceFields = {
       _id: 1,
       serviceCode: 1,
       serviceName: 1,
       status: 1,
     };
-    const services = await this.getAllServices(selectedServiceFields);
+
+    const services = await this.serviceModel.find(selectedServiceFields).exec();
 
     return services.filter((item: any) => item.status == ServiceStatus.ACTIVE);
   }

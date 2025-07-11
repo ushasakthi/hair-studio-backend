@@ -1,8 +1,10 @@
-import { Body, Controller, Get, Param, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
 import { PaymentService } from './payment.service';
 import { Access } from 'src/config/decorators/role.decorator';
 import { GetUser } from 'src/config/decorators/user.decorator';
 import { UserAccess } from 'src/config/enums/user.enum';
+import { PaginationFilter } from 'src/config/decorators/pagination.decorator';
+import { PaginationSearchParams } from 'src/shared/interfaces/filter.structure';
 
 @Controller('payment')
 export class PaymentController {
@@ -10,12 +12,23 @@ export class PaymentController {
 
   //!--> Get all payments...................................................................|
   @Access([UserAccess.ADMIN, UserAccess.CUSTOMER])
-  @Get(':userType')
+  @Post(':userType')
   async getAllPayments(
+    @PaginationFilter() pagination: PaginationSearchParams,
     @Param('userType') userType: string,
     @GetUser() userId: string,
+    @Body() filter: any,
   ) {
-    return await this.paymentService.getAllPayments(userType, userId);
+    const filterOptions = {
+      filter: filter,
+      paginationData: pagination.paginationData,
+    };
+
+    return await this.paymentService.getAllPayments(
+      filterOptions,
+      userType,
+      userId,
+    );
   }
 
   @Get(':id/details')

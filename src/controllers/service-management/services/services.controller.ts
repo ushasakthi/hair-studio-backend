@@ -5,6 +5,8 @@ import { Access } from 'src/config/decorators/role.decorator';
 import { UserAccess } from 'src/config/enums/user.enum';
 import { GetUser } from 'src/config/decorators/user.decorator';
 import { UpdateServiceDto } from './dto/update-service.dto';
+import { PaginationFilter } from 'src/config/decorators/pagination.decorator';
+import { PaginationSearchParams } from 'src/shared/interfaces/filter.structure';
 
 @Controller('services')
 export class ServicesController {
@@ -22,8 +24,11 @@ export class ServicesController {
 
   //!--> Get all services...................................................................|
   @Access([UserAccess.ADMIN, UserAccess.HAIR_DRESSER, UserAccess.CUSTOMER])
-  @Get('')
-  async getAllServices() {
+  @Post('all-services')
+  async getAllServices(
+    @PaginationFilter() pagination: PaginationSearchParams,
+    @Body() filter: any,
+  ) {
     const selectedServiceFields = {
       _id: 1,
       serviceCode: 1,
@@ -33,7 +38,15 @@ export class ServicesController {
       createdBy: 1,
       createdDate: 1,
     };
-    return await this.servicesService.getAllServices(selectedServiceFields);
+
+    const filterOptions = {
+      filter: filter,
+      paginationData: pagination.paginationData,
+    };
+    return await this.servicesService.getAllServices(
+      filterOptions,
+      selectedServiceFields,
+    );
   }
 
   //!--> Get all active services...................................................................|
