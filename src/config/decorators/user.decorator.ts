@@ -12,7 +12,13 @@ export const GetUser = createParamDecorator(
     }
 
     const jwtToken = token.replace('Bearer ', '');
-    const payload = jwt.verify(jwtToken, process.env.JWT_SECRET);
-    return payload.id;
+    try {
+      const payload = jwt.verify(jwtToken, process.env.JWT_SECRET);
+      // Token is valid, user is logged in
+      return payload.id;
+    } catch (err) {
+      // Token is invalid or expired
+      return null;
+    }
   },
 );
